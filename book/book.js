@@ -813,39 +813,45 @@ function duduk(src, full = .8, rise = 2, fall = 3) {
 }
 
 const tune = duduk(BOOK.music?.src), voice = new Audio(), VOICE = BOOK.voice || {}; let aloud = null, fading = 0; voice.preload = 'none';
-const playing = () => !!aloud || tune.on, chapterOf = p => Object.values(VOICE).find(c => c.pages[p] !== undefined), titled = () => nums(cur).find(p => p && BOOK.titles?.[p] && chapterOf(p) && inView(p));
+const playing = () => !!aloud && !aloud.paused || tune.on, chapterOf = p => Object.values(VOICE).find(c => c.pages[p] !== undefined), titled = () => nums(cur).find(p => p && BOOK.titles?.[p] && chapterOf(p) && inView(p));
 tune.onchange = soundWords;
-function soundWords() { $('tune').setAttribute('aria-pressed', tune.on); $('tune').setAttribute('aria-label', tune.on ? 'Stop the music' : 'Play the music'); sayIcon(); }
+function soundWords() { $('tune').setAttribute('aria-pressed', tune.on); $('tune').setAttribute('aria-label', tune.on ? 'Stop the music' : 'Play the music'); const q = $('aloud'); q.hidden = !aloud; q.setAttribute('aria-pressed', !!aloud?.paused); q.setAttribute('aria-label', aloud?.paused ? 'Go on reading' : 'Pause the reading'); sayIcon(); }
 const reading = p => !!aloud && (aloud.p | 1) === (p | 1);              // the two facing pages belong together
 function say(p) {                                                        // a tap on a title or its speaker: reads from there to the end of the chapter. The same tap again: stops
-  const c = chapterOf(p); if (!c) return; if (reading(p)) return hushVoice(); const t = p % 2 && c.pages[p - 1] !== undefined ? c.pages[p - 1] : c.pages[p], first = Math.min(...Object.values(c.pages)) === t;
+  const c = chapterOf(p); if (!c) return; if (reading(p)) return pauseVoice(); const t = p % 2 && c.pages[p - 1] !== undefined ? c.pages[p - 1] : c.pages[p], first = Math.min(...Object.values(c.pages)) === t;
   clearInterval(fading); voice.volume = 1; const same = aloud?.c === c; aloud = { c, p }; if (!same) { voice.src = c.url || c.file; voice.load(); } const mine = aloud;
   const to = () => { if (aloud !== mine) return; if (voice.seekable.length && voice.seekable.end(0) >= t) voice.currentTime = first ? 0 : t; else if (!c.url) fetch(c.file).then(r => r.blob()).then(b => { c.url = URL.createObjectURL(b); if (aloud === mine) { voice.src = c.url; voice.onloadedmetadata = () => { voice.onloadedmetadata = null; voice.currentTime = t; }; voice.play().catch(hushVoice); } }); };
   if (!first || same) { if (voice.readyState > 0) to(); else voice.onloadedmetadata = () => { voice.onloadedmetadata = null; to(); }; }
   voice.play().catch(e => { if (e.name !== 'AbortError') hushVoice(); }); tune.under(true); clearTimeout(leaning); lean = !near && canLean() && !whole; closerWord(); soundWords(); draw();
 }
-function hushVoice() { if (!aloud) return; aloud = null; tune.under(false); soundWords(); clearInterval(fading); fading = setInterval(() => { voice.volume = Math.max(0, voice.volume - .12); if (voice.volume < .05) { clearInterval(fading); voice.pause(); } }, 60); }
+function fadeVoice() { let n = 9; clearInterval(fading); fading = setInterval(() => { voice.volume = Math.max(0, --n / 9); if (n <= 0) { clearInterval(fading); voice.pause(); } }, 50); }   // counted, because iPads ignore audio.volume
+function hushVoice() { if (!aloud) return; aloud = null; tune.under(false); soundWords(); fadeVoice(); }
+function pauseVoice() {                                                  // pause, and on again from the same word
+  if (!aloud) return; aloud.paused = !aloud.paused; tune.under(!aloud.paused);
+  if (aloud.paused) fadeVoice(); else { clearInterval(fading); voice.volume = 1; voice.play().catch(e => { if (e.name !== 'AbortError') hushVoice(); }); }
+  soundWords();
+}
 voice.onended = () => { aloud = null; tune.under(false); soundWords(); };
 voice.ontimeupdate = () => {                                             // the pages turn along with the voice
-  if (!aloud || turn || voice.seeking) return; const e = Object.entries(aloud.c.pages).map(([p, t]) => [+p, t]).sort((a, b) => a[1] - b[1]), now = voice.currentTime, i = Math.max(0, e.findLastIndex(x => x[1] - 1.5 <= now)), p = e[i][0];
-  if (p !== aloud.p && p > aloud.p) { aloud.p = p; bit = 0; goPage(p); return; }
+  if (!aloud || aloud.paused || turn || voice.seeking) return; const e = Object.entries(aloud.c.pages).map(([p, t]) => [+p, t]).sort((a, b) => a[1] - b[1]), now = voice.currentTime, i = Math.max(0, e.findLastIndex(x => x[1] - 1.5 <= now)), p = e[i][0];
+  if (p > aloud.p) { const with_ = nums(cur).some(reading); aloud.p = p; if (with_) { bit = 0; goPage(p); } soundWords(); return; }   // the book turns along only while the reader is on the page being read
   if (near && kindOf(p) === 's' && nums(cur)[side] === p) { const end = e[i + 1]?.[1] || voice.duration || 1e9, b = (now - e[i][1]) / (end - e[i][1]) > .6 ? 1 : 0; if (b && !aloud.shown) { aloud.shown = p; bit = 1; draw(); } if (aloud.shown !== p) aloud.shown = 0; }
 };
-function voiceHere() { if (!aloud) return; if (nums(cur).includes(aloud.p)) { if (!near && canLean()) { lean = !whole; closerWord(); } return; } const p = nums(cur).find(p => p && aloud.c.pages[p] !== undefined); if (p) say(p); else hushVoice(); }   // the reader turned to another page: the voice follows, or stops at the end of the chapter
+function voiceHere() { if (!aloud) return; if (nums(cur).some(reading) && !aloud.paused && !near && canLean()) { lean = !whole; closerWord(); } soundWords(); }   // the reader may turn anywhere: the voice goes on until pause or another chapter
 function sayIcon() {
   const el = $('say'), p = SC && shots && !turn && cur > 0 && cur < LAST ? titled() : 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onCard(d, l, t), B = onCard(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
   if (A[0] > vw || B[0] + g + s < 0) { el.hidden = true; return; }
-  el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.setAttribute('aria-pressed', reading(p));
-  el.setAttribute('aria-label', (reading(p) ? 'Stop reading ' : 'Read aloud: ') + ((BOOK.chapters || []).filter(c => c.page <= p).at(-1)?.title || 'this page'));
+  el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.setAttribute('aria-pressed', reading(p) && !aloud.paused);
+  el.setAttribute('aria-label', (reading(p) ? aloud.paused ? 'Go on reading ' : 'Pause ' : 'Read aloud: ') + ((BOOK.chapters || []).filter(c => c.page <= p).at(-1)?.title || 'this page'));
 }
 if (SC) {
   if (SC.arrows) { $('openBar').onclick = $('goNext').onclick = forward; $('goPrev').onclick = backward; }
   if (SC.title === false) $('name').style.display = 'none';
   $('eye').onclick = () => { clearTimeout(leaning); lean = !lean; whole = !lean; eased(); closerWord(); draw(); };
   $('sizes').hidden = false; $('closer').hidden = true; const zoomTo = z => { clearTimeout(leaning); if (z < .99 && zoom < 1.02 && pressed) return release0(); zoom = clamp(z, 1, 5); if (zoom < 1.02) eased(); bounds(); draw(); }; $('large').onclick = () => zoomTo(zoom * 1.3); $('small').onclick = () => zoomTo(zoom / 1.3);
-  $('tune').hidden = !BOOK.music; $('aloud').hidden = true; 
+  $('tune').hidden = !BOOK.music; $('aloud').onclick = pauseVoice; 
   $('tune').onclick = () => tune.toggle(); $('say').onclick = () => { const p = titled(); if (p) say(p); };
-  $('sound').addEventListener('click', () => { if (sound) { tune.stop(); hushVoice(); } });
+  $('sound').addEventListener('click', () => { if (sound) { tune.stop(); if (aloud && !aloud.paused) pauseVoice(); } });
   document.documentElement.classList.add('desk'); $('name').textContent = SC.name || '10X Dubai'; soundWords();
 }
 if (K > 1) {
