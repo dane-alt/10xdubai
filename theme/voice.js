@@ -60,21 +60,22 @@
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch {} };
     const boxes = [...form.elements].filter(x => x.name), value = n => form.elements[n]?.value || '';
-    // the vote keeps { n: { p001: 9 }, group, thoughts, done }, which /ideas and the 3D book read too
-    const was = kept.answers || { ...kept.n, group: kept.group, thoughts: kept.thoughts };
+    // the vote keeps { n: { p001: 9 }, groups, thoughts, done }, which /ideas and the 3D book read too
+    const was = kept.answers || { ...kept.n, groups: kept.groups || [kept.group], thoughts: kept.thoughts };
     for (const x of boxes) { const a = was[x.name]; if (a == null) continue; if (x.type === 'radio') x.checked = String(a) === x.value; else if (x.type === 'checkbox') x.checked = Array.isArray(a) ? a.includes(x.value) : !!a; else x.value = a; }
     const read = () => { const a = {}; for (const x of boxes) { if (x.type === 'radio') { if (x.checked) a[x.name] = x.value; } else if (x.type === 'checkbox' && x.value !== 'on') { a[x.name] ||= []; if (x.checked) a[x.name].push(x.value); } else a[x.name] = x.type === 'checkbox' ? x.checked : x.value; } return a; };
     const open = () => kind === 'vote' ? [...form.querySelectorAll('.v-idea')].filter(a => !a.querySelector(':checked')) : [...form.querySelectorAll('.v-ask:not([data-free])')].filter(a => !a.querySelector(':checked'));
     const paint = () => {
       const a = kept.answers = read();
-      if (kind === 'vote') { kept.n = Object.fromEntries(Object.entries(a).filter(([k]) => /^p\d{3}$/.test(k)).map(([k, n]) => [k, +n])); kept.group = a.group || ''; kept.thoughts = a.thoughts || ''; }
+      if (kind === 'vote') { kept.n = Object.fromEntries(Object.entries(a).filter(([k]) => /^p\d{3}$/.test(k)).map(([k, n]) => [k, +n])); kept.groups = a.groups || []; kept.thoughts = a.thoughts || ''; }
       for (const f of form.querySelectorAll('[data-max]')) { const full = f.querySelectorAll(':checked').length >= +f.dataset.max; f.querySelectorAll('input:not(:checked)').forEach(x => { x.disabled = full; }); }
       save();
       if (!go) return;
-      const o = open(), all = form.querySelectorAll(kind === 'vote' ? '.v-idea' : '.v-ask:not([data-free])').length, mail = form.elements.email;
-      go.disabled = o.length > 0 || (mail && !mail.validity.valid);
+      const o = open(), none = kind === 'vote' && !kept.groups.length, total = form.querySelectorAll(kind === 'vote' ? '.v-idea' : '.v-ask:not([data-free])').length, mail = form.elements.email;
+      go.disabled = o.length > 0 || none || (mail && !mail.validity.valid);
       left.replaceChildren();
-      if (o.length) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${all - o.length} of ${all} answered. Go to the next one`; b.onclick = () => { o[0].scrollIntoView({ block: 'center' }); o[0].querySelector('input').focus({ preventScroll: true }); }; left.append(b); }
+      if (o.length) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${total - o.length} of ${total} answered. Go to the next one`; b.onclick = () => { o[0].scrollIntoView({ block: 'center' }); o[0].querySelector('input').focus({ preventScroll: true }); }; left.append(b); }
+      else if (none) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Choose who you are'; b.onclick = () => { const w = form.querySelector('.v-who'); w.scrollIntoView({ block: 'center' }); w.querySelector('input').focus({ preventScroll: true }); }; left.append(b); }
       else if (mail && !mail.validity.valid) left.textContent = 'Please complete the email address, or leave it empty.';
     };
     // suggestions: your own wait to be read; each published one takes a number from 1 to 10
@@ -93,18 +94,34 @@
       b.onclick = async () => { const [text, url] = [...words.children].map(x => x.textContent); said.textContent = '';
         if (navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
         try { await navigator.clipboard.writeText(`${text} ${url}`); said.textContent = b.dataset.copied; } catch { getSelection().selectAllChildren(words); said.textContent = 'The invitation is selected, ready to copy.'; } }; }
+    // everyone's averages, whole or for one group, once the votes are counted together (votes-web.js, or the preview's one vote)
+    let all = null, one = '';
+    const names = out?.querySelector('.v-top')?.dataset.groups, tabs = document.createElement('div'); tabs.className = 'v-choice v-by'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Whose votes');
+    const count = () => {
+      if (!all) return; const list = out.querySelector('ol'), mean = id => { const c = all.ideas?.[id]?.[one] || [], q = c.reduce((x, y) => x + y, 0); return q ? c.reduce((x, y, k) => x + y * (k + 1), 0) / q : 0; };
+      if (!tabs.isConnected) list.before(tabs);
+      tabs.replaceChildren(...[['', '', 'Everyone'], ...JSON.parse(names)].filter(([g]) => !g || all.people[g]).map(([g, , many]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${many}, ${all.people[g]}`; b.setAttribute('aria-pressed', g === one); b.onclick = () => { one = g; count(); tabs.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; return b; }));
+      [...list.children].sort((x, y) => mean(y.dataset.id) - mean(x.dataset.id)).forEach(li => { const n = mean(li.dataset.id); li.querySelector('b').textContent = n ? n.toFixed(1).replace('.0', '') : ''; li.querySelector('i').style.setProperty('--n', n); list.append(li); });
+    };
+    const shared = kind === 'vote' && self.CITY?.votes?.url && self.VoteStore ? self.VoteStore('first') : null;
     const show = done => {
       if (!out) return; form.hidden = done; out.hidden = !done; document.querySelector('.v-head').hidden = done; if (!done) return;
-      if (kind === 'vote') { const list = out.querySelector('ol'); [...list.children].sort((x, y) => kept.n[y.dataset.id] - kept.n[x.dataset.id]).forEach(li => { const n = kept.n[li.dataset.id]; li.querySelector('b').textContent = n; li.querySelector('i').style.setProperty('--n', n); list.append(li); }); others(); }
+      if (kind === 'vote') { const list = out.querySelector('ol'); [...list.children].sort((x, y) => kept.n[y.dataset.id] - kept.n[x.dataset.id]).forEach(li => { const n = kept.n[li.dataset.id]; li.querySelector('b').textContent = n; li.querySelector('i').style.setProperty('--n', n); list.append(li); }); others(); if (shared) shared.then(s => s.load().then(() => s.results(t => { if (t) { all = t; count(); } }))).catch(() => {}); else if (kept.groups?.length) { all = { people: Object.fromEntries(['', ...kept.groups].map(g => [g, 1])), ideas: Object.fromEntries(Object.entries(kept.n).map(([id, n]) => [id, Object.fromEntries(['', ...kept.groups].map(g => [g, Array.from({ length: 10 }, (_, k) => +(k === n - 1))]))])) }; count(); } }
       else out.querySelector('dl').replaceChildren(...[...form.querySelectorAll('.v-ask')].flatMap(f => {
         const said = [...f.querySelectorAll(':checked')].map(x => x.nextElementSibling.textContent).join(', ') || f.querySelector('textarea')?.value.trim(); if (!said) return [];
         const d = document.createElement('div'), t = document.createElement('dt'), w = document.createElement('dd'); t.textContent = f.querySelector('legend').lastChild.textContent; w.textContent = said; d.append(t, w); return [d]; }));
     };
     form.addEventListener('input', paint);
-    form.addEventListener('submit', e => { e.preventDefault(); if (!go || go.disabled) return; kept.done = true; save(); show(true); scrollTo(0, 0); out.focus({ preventScroll: true }); });
+    form.addEventListener('submit', async e => { e.preventDefault(); if (!go || go.disabled) return;
+      if (shared) { go.disabled = true; left.textContent = 'Sending your votes'; const a = kept.answers;
+        try { const s = await shared; await s.submit({ groups: kept.groups, picks: Object.entries(kept.n).sort((x, y) => y[1] - x[1]), note: { country: a.country, email: a.email, updates: !!a.updates, suggestion: a.thoughts } }); }
+        catch { left.textContent = 'Your votes have yet to arrive. They are still here: please press the button again.'; go.disabled = false; return; }
+        for (const k of ['email', 'country']) { delete a[k]; form.elements[k].value = ''; } }                                   // the address leaves this device once it has been sent
+      kept.done = true; save(); show(true); scrollTo(0, 0); out.focus({ preventScroll: true }); });
+    if (shared) document.querySelector('.v-again')?.remove();
     document.querySelector('.v-again')?.addEventListener('click', () => { kept.done = false; save(); show(false); scrollTo(0, 0); });
     // a personal door: /vote/#resident has that group ready
-    const g = kind === 'vote' && !kept.group && form.querySelector(`[name=group][value="${CSS.escape(location.hash.slice(1))}"]`); if (g) g.checked = true;
+    const g = kind === 'vote' && !kept.groups?.length && form.querySelector(`[name=groups][value="${CSS.escape(location.hash.slice(1))}"]`); if (g) g.checked = true;
     paint(); show(!!kept.done && !open().length);
     const jump = () => { const d = /^#study-(\d+|law)$/.test(location.hash) && document.querySelector(location.hash); if (d) { d.open = true; d.scrollIntoView(); } };
     addEventListener('hashchange', jump); jump();
