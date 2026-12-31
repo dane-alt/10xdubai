@@ -37,13 +37,19 @@ table.receiveShadow = true; scene.add(table);
 
 // ---------- the desk: a picture seen from straight above, and things that lie on it and move aside when the book opens
 // book.json scene: { name, desk: { src, w: inches, x, y }, things: [{ src, w, at: [x, y, turn in degrees], open: [x, y, turn], z }] }
-const things = [];
+const things = [], garden = []; let wood = null, apart = 0;
+function garnish() {                                                     // lays the desk picture over the whole window, whatever the eye of the desk does
+  if (!wood) return; const u = 2 * Math.tan(dcam.fov * PI / 360) * dcam.position.distanceTo(deskAt) / ch, x = deskAt.x, y = deskAt.y - (vh / 2 + 8 - ch / 2) * u, r = wood.userData.r, w = Math.max(vw, vh / r) * 1.012, h = w * r, spare = (h - vh) / 2;
+  wood.position.set(x, y, -.03); wood.scale.set(w * u, h * u, 1);
+  for (const m of garden) { const g = m.userData, [l, t, gw, gh] = g.at, dx = mix(g.rest[0], g.open[0], apart), dy = mix(g.rest[1], g.open[1], apart), px = (l + gw / 2 + dx - .5) * w, py = (t + gh / 2 + dy - .5) * h + (t < .2 ? 1 : -1) * spare * .55; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * w * u, gh * h * u, 1); }
+}
+const deskAt = new THREE.Vector3();
 async function furnish() {
   const load = async src => { const t = new THREE.Texture(await createImageBitmap(await (await fetch(src)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
   const tallNow = innerWidth < innerHeight * .85, small = tallNow && (innerWidth < 700 || !!SC.desk.tablet), own = t => (small && t.phone ? { ...t, ...t.phone, ...(innerWidth >= 700 && t.tablet) } : t); if (SC.sun) sun.position.set(...SC.sun);
   const d = own(SC.desk), list = (SC.things || []).map(own), all = await Promise.allSettled([load(d.src), ...list.map(t => load(t.src))]), tex = all.map(a => a.value);
-  if (tex[0]) { const t = tex[0], w = d.w, hh = w * t.image.height / t.image.width; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.repeat.set(3, 3); t.offset.set(-1, -1);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 3, hh * 3), new THREE.MeshBasicMaterial({ map: t })); m.position.set(d.x || 0, d.y || 0, -.03); deskS.add(m); }
+  if (tex[0]) { wood = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex[0], depthWrite: false })); wood.userData = { r: tex[0].image.height / tex[0].image.width }; deskS.add(wood); }
+  if (!d.still) (await Promise.allSettled((d.groups || []).map(g => load(g.src)))).forEach((r, n) => { if (!r.value) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: r.value, transparent: true, depthWrite: false })); m.renderOrder = n + 1; deskS.add(m); m.userData = d.groups[n]; garden.push(m); });
   if (SC.arrows) await gold();
   list.forEach((t, i) => { const x = tex[i + 1]; if (!x) return; const g = new THREE.PlaneGeometry(t.w, t.w * x.image.height / x.image.width);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: x, transparent: true, alphaTest: .35, side: THREE.DoubleSide })); m.castShadow = t.shadow !== false; scene.add(m); things.push({ ...t, m }); });
@@ -202,7 +208,7 @@ const JK = .014, FLAP = 3.6;                                             // the 
 function makeCase(art) {
   const inner = cloth(BOOK.endpaper), edge = cloth(BOOK.cloth), len = W + OV + C, tall = H + 2 * OV; hinge = cloth(BOOK.cloth);
   const paperOf = (map, color = 0xffffff) => new THREE.MeshPhongMaterial({ map, color, specular: 0x080808, shininess: 30 });
-  const flap = Object.assign(paperOf(null, BOOK.flap || '#6a4c37'), { polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }), cut = paperOf(null, 0xf4eee2);
+  const flap = Object.assign(paperOf(null, BOOK.flap || '#6a4c37'), { polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }), cut = paperOf(null, SC ? 0x8d7f70 : 0xf4eee2);
   const piece = (to, w, d, x, z, faces) => {                             // a piece of the jacket lying on a board
     const g = new THREE.BoxGeometry(w, tall - .012, d); g.translate(x, 0, z);
     const m = new THREE.Mesh(g, faces); m.castShadow = m.receiveShadow = true; to.add(m); return g;
@@ -217,11 +223,23 @@ function makeCase(art) {
     piece(m, FLAP, JK, x1 - FLAP / 2, -out * (C + JK) / 2, [flap, flap, cut, cut, flap, flap]);
     return m;
   };
-  frontB = board(4, art[0]); backB = board(5, art[1]);
+  frontB = board(4, art[0]); backB = board(5, art[1]); if (SC) { frontB.add(groove(1)); backB.add(groove(-1)); }
   const g = new THREE.BoxGeometry(S - C, tall, C); g.translate(S / 2, 0, 0);
   spineB = new THREE.Mesh(g, [hinge, hinge, edge, edge, edge, inner]); spineB.castShadow = spineB.receiveShadow = true; book.add(spineB);
   setUV(piece(spineB, S + C + 2 * JK, JK, S / 2, (C + JK) / 2, [cut, cut, cut, cut, paperOf(art[2]), cut]), 4, 0);
 }
+const block = (() => {                                                   // the pages of the closed book, seen from the front
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fbf4e4'; x.fillRect(0, 0, 1024, 128);
+  for (let i = 0; i < 128; i += 7) { x.fillStyle = `rgba(110,84,54,${.3 + (i * 37 % 11) / 40})`; x.fillRect(0, i, 1024, 3); }
+  const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(50,28,12,.62)'); g.addColorStop(.3, 'rgba(50,28,12,.1)'); g.addColorStop(.85, 'rgba(50,28,12,0)'); g.addColorStop(1, 'rgba(50,28,12,.3)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(W, H, S - C - .01), new THREE.MeshBasicMaterial({ map: t })); m.castShadow = true; m.visible = false; if (SC) book.add(m); return m;
+})();
+const groove = side => {                                                 // the fold of the cover where it opens
+  const c = document.createElement('canvas'); c.width = 64; c.height = 1; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 64, 0); [[0, 'rgba(0,0,0,0)'], [.32, 'rgba(10,4,0,.16)'], [.47, 'rgba(10,4,0,.5)'], [.55, 'rgba(10,4,0,.3)'], [.68, 'rgba(255,240,215,.2)'], [.8, 'rgba(255,240,215,.1)'], [1, 'rgba(255,255,255,0)']].forEach(s => g.addColorStop(...s)); x.fillStyle = g; x.fillRect(0, 0, 64, 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(.46, H + 2 * OV - .02), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+  m.position.set(.5, 0, side * (C / 2 + JK + .004)); if (side < 0) m.rotation.x = PI; return m;
+};
 // a: front cover opened 0..1.  z: back cover closed over the book 0..1.
 function poseCase(a, z) {
   hinge.visible = a < 1 || z > 0;                                        // hidden under the pages, and thin enough to show through
@@ -515,6 +533,11 @@ const placeOf = page => SPLIT ? page + 1 : Math.floor(page / 2) + 1;
 let cur = 0, want = 0, turn = null, busy = false;                        // turn: {a,b,t,to} with a < b
 let near = K === 1 && !SPLIT && innerWidth < innerHeight && innerWidth < 700, side = 1, zoom = 1, panX = 0, panY = 0;
 
+let peek = 0, peeked = false;
+function hello() {                                                       // counted in frames of at most a twentieth of a second, so that a slow device shows it too
+  if (peeked || calm || !SC || cur !== 0 || want !== 0 || turn) return; if (!cache.get(R(1, 0))?.tex) { setTimeout(hello, 300); return; } peeked = true; let t = 0, was = performance.now();
+  (function go() { const now = performance.now(); t += Math.min(.05, (now - was) / 1000) / 2.8; was = now; if (t >= 1 || turn || cur !== 0) { peek = 0; if (!turn) draw(); return; } peek = .3 * Math.sin(PI * t) ** 2; draw(); requestAnimationFrame(go); })();
+}
 let dress = () => {};                                                    // puts the pictures of book v on the paper
 function pose() {
   let f, open = 1, shut = 0, A = cur, B = cur, e = null;
@@ -524,7 +547,7 @@ function pose() {
     if (A === 0) { open = e; A = B = 1; f = 0; e = null; }
     else if (B === LAST) { shut = e; A = B = LAST - 1; f = 1; e = null; }
     else f = mix(fr(A), fr(B), e);
-  } else { f = fr(cur); if (cur === 0) { open = 0; A = B = 1; } if (cur === LAST) { shut = 1; A = B = LAST - 1; } }
+  } else { f = fr(cur); if (cur === 0) { open = peek; A = B = 1; } if (cur === LAST) { shut = 1; A = B = LAST - 1; } }
   const hasL = A > 1, hasR = B < LAST - 1;
   left.visible = stackL.visible = hasL; right.visible = stackR.visible = hasR;
   if (hasR) { shape(right, f, 0); fill(stackR, right, 1, f); }
@@ -543,7 +566,8 @@ function pose() {
   }
   seam.position.set(gutterX(f), 0, gutterZ(f) - .04);
   poseCase(open, shut); if (open < .004 || shut > .996) for (const m of [left, right, stackL, stackR]) m.visible = false;   // a closed cover hides the pages; their fine edges would shine through
-  const o = smooth(open), z = smooth(shut);
+  block.visible = !!SC && (open < .004 || shut > .996); block.position.set(shut > .996 ? -S - W / 2 - C / 2 : W / 2 + .02, 0, C + (S - C) / 2);
+  const o = turn ? smooth(open) : open > .5 ? 1 : 0, z = smooth(shut);
   if (SC) aside(clamp(open * 1.5) * (1 - z));
   book.position.z = JK + .004;
   book.position.x = mix(mix(-W / 2, OFF / 2, o), OFF + W / 2, z);
@@ -573,7 +597,7 @@ function plan() {
   const m = K > 1 ? 12 : Math.min(26, vw * .025), e = W + OV + .1;
   shots = { front: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), back: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), spread: K > 1 ? aim(-W - .2, W + .2, 1.55, 0, 0) : aim(-e, e, 1.55, 0, m * .6), left: aim(-W - .25, .15, PI / 2 - .001, 0, m / 2), right: aim(-.15, W + .25, PI / 2 - .001, 0, m / 2) };
   if (SPLIT) shots.left = shots.right = aim(-W - .2, W + .2, PI / 2 - .001, 0, m / 2);
-  if (SC) { near = upright() || pressed && !upright() && (!shots || cur > 0 && cur < LAST); const tall = vh > vw, side = SC.far ? (tall ? (near ? .85 : 5.2) : SC.far) : tall ? .9 : 5.5, f = aim(-W / 2 - side + (tall ? .3 : 0), W / 2 + side + (tall ? .3 : 0), SC.far ? 1.53 : 1.5, 0, 0, tall ? 8 : SC.far ? 7.3 : 6.9); const up = SC.far ? (tall ? -1 : -.35) : tall ? 1.2 : .95; f.pos.y += up; f.target.y += up;
+  if (SC) { near = upright() || pressed && !upright() && (!shots || cur > 0 && cur < LAST); const tall = vh > vw, side = SC.far ? (tall ? (near ? .7 : 1.9) : SC.far) : tall ? .9 : 5.5, f = aim(-W / 2 - side + (tall ? .3 : 0), W / 2 + side + (tall ? .3 : 0), SC.far ? PI / 2 - .001 : 1.5, 0, 0, tall ? 8 : SC.high || 7.3); const up = SC.far ? (tall ? -.6 : -.55) : tall ? 1.2 : .95; f.pos.y += up; f.target.y += up;
     if (INPAGE) { const y = 56 / uh * 12; f.pos.y += y; f.target.y += y; }   // room for the menu of the website
     Object.assign(shots, { front: f, back: f, left: aim(-12.2, -1.8, PI / 2 - .001, 0, 0), read: aim(vw < vh * 1.2 ? 1.1 : -2.2, vw < vh * 1.2 ? 12.8 : 14.3, PI / 2 - .001, 0, 0, 3.5), text: aim(1.6, 6.4, PI / 2 - .001, 0, 0, 2.5), textWide: aim(1.75, 7.05, PI / 2 - .001, 0, 0, 2.5), pic: aim(7.7, 12.3, PI / 2 - .001, 0, 0, 2.4), first: aim(.5, 7.5, PI / 2 - .001, 0, 0, 3.6), second: aim(6.8, 13.8, PI / 2 - .001, 0, 0, 3.6), leftAll: aim(-W - .25, .15, PI / 2 - .001, 0, 0), first0: aim(-13.5, -6.5, PI / 2 - .001, 0, 0, 3.6), second0: aim(-7.2, -.2, PI / 2 - .001, 0, 0, 3.6) }); }
   if (SC) closeUps(); seat(0); if (SC) { dcam.aspect = cam.aspect; dcam.setViewOffset(cw, ch, 0, 8, vw, vh); }
@@ -635,12 +659,15 @@ let sideK = 1, rough = false, slowed = 0, settle;                         // thr
 function sharp(r) { rough = r; const f = r ? Math.min(1, devicePixelRatio) : K > 1 && vw * vh < 4e6 ? 2 : Math.min(devicePixelRatio, 2); if (gl.getPixelRatio() !== f || canvas.width !== Math.floor(vw * f) || canvas.height !== Math.floor(vh * f)) { gl.setPixelRatio(f); gl.setSize(vw, vh, false); } }
 let shaded = '';
 function look({ o, z, fold }) {
+  const lean = f => { if (!SC || !SC.lean) return f.pos; const d = f.pos.distanceTo(f.target); return f.target.clone().add(new THREE.Vector3(0, -Math.cos(SC.lean) * d, Math.sin(SC.lean) * d)); };
+  if (SC && SC.low) { const e = o * (1 - z), a = SC.low, b = SC.sun; sun.position.set(mix(a[0], b[0], e), mix(a[1], b[1], e), mix(a[2], b[2], e)); }   // a lower sun on the closed book: a longer shadow
+  if (SC && SC.low) table.material.opacity = mix(.62, .4, o * (1 - z));
   const pos = new THREE.Vector3(), tg = new THREE.Vector3(), up = turn ? Math.sin(PI * clamp(turn.t)) : 0;
   const page = { pos: shots.left.pos.clone().lerp(shots.right.pos, sideK), target: shots.left.target.clone().lerp(shots.right.target, sideK) };
   if (SC) { const g = shots[goal()]; if (!eye.pos || nearK < .002 || calm) { eye.pos = g.pos.clone(); eye.target = g.target.clone(); } page.pos = eye.pos.clone(); page.target = eye.target.clone(); }
-  if (SC) { const pin = near && innerWidth < 700, a = shots.front, b = pin ? shots.front : shots.spread; dcam.position.copy(a.pos).lerp(b.pos, o).lerp(shots.back.pos, z); tg.copy(a.target).lerp(b.target, o).lerp(shots.back.target, z); dcam.lookAt(tg); dcam.updateMatrixWorld(); }
+  if (SC) { const pin = near && innerWidth < 700, a = shots.front, b = pin ? shots.front : shots.spread; dcam.position.copy(a.pos).lerp(b.pos, o).lerp(shots.back.pos, z); tg.copy(a.target).lerp(b.target, o).lerp(shots.back.target, z); dcam.lookAt(tg); dcam.updateMatrixWorld(); deskAt.copy(tg); apart = smooth(clamp(o * 1.35)) * (1 - z * .6); garnish(); }
   const k = smooth(nearK) * (1 - (SC ? .22 : .92) * smooth(up * 1.25)) * o * (1 - z);
-  pos.copy(shots.front.pos).lerp(shots.spread.pos, o).lerp(shots.back.pos, z).lerp(page.pos, k);
+  pos.copy(lean(shots.front)).lerp(shots.spread.pos, o).lerp(lean(shots.back), z).lerp(page.pos, k);
   tg.copy(shots.front.target).lerp(shots.spread.target, o).lerp(shots.back.target, z).lerp(page.target, k);
   pos.sub(tg).multiplyScalar((1 + (SC ? 0 : .03) * up) / zoom); tg.x += panX + fold * o * (1 - z); tg.y += panY;   // the fold stays in the middle
   cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld();
@@ -651,7 +678,7 @@ function layers() {                                                       // the
   if (!SC) return gl.render(scene, cam); const need = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.clear(); gl.render(deskS, dcam); gl.clearDepth(); gl.shadowMap.needsUpdate = need; gl.render(scene, cam); gl.clearDepth(); gl.render(brassS, dcam);
 }
 function show3() {                                                       // the same book and the same turn, once for each version
-  look(pose()); brassy.more = SC && SC.arrows && brassy(); const at = turn || brassy.more ? '' : cur + '/' + cw + '/' + goal2(); if (!at || at !== shaded) gl.shadowMap.needsUpdate = true; shaded = at; gl.clear();
+  look(pose()); brassy.more = SC && SC.arrows && brassy(); const at = turn || brassy.more ? '' : cur + '/' + cw + '/' + goal2(); if (!at || peek || at !== shaded) gl.shadowMap.needsUpdate = true; shaded = at; gl.clear();
   for (let v = 0; v < K; v++) { const y = v * ch - sy; if (K > 1 && (y > vh + ch * .3 || y < -ch * 1.3)) { marks(v, true); continue; } gl.clearDepth(); seat(v); dress(v); layers(); marks(v); }
   if (K > 1) { seat(1); row(); } arrow();
 }
@@ -685,7 +712,7 @@ function frame(now) {
   if (slide) { const k = 1 - Math.exp(-dt * 9); sx += (slide[0] - sx) * k; sy += (slide[1] - sy) * k; if (Math.hypot(slide[0] - sx, slide[1] - sy) < .6) { [sx, sy] = slide; slide = null; keepPlace(); } more = true; }
   if (push && !grab) { sx -= push[0] * dt; sy -= push[1] * dt; hold(); const k = Math.exp(-dt * 4); push = [push[0] * k, push[1] * k]; if (Math.hypot(...push) < 12) { push = null; keepPlace(); } more = true; }
   show3(); tools(); self.wordsMove?.();
-  if (more || brassy.more) draw(); else { then = 0; if (rough) settle = setTimeout(() => { if (turn || grab) return; sharp(false); show3(); tools(); slowed = 3; }, 300); }
+  if (!peeked && SC && cur === 0 && !turn) setTimeout(hello, 900); if (more || brassy.more) draw(); else { then = 0; if (rough) settle = setTimeout(() => { if (turn || grab) return; sharp(false); show3(); tools(); slowed = 3; }, 300); }
 }
 function marks(v = 0, away) {                                                     // page numbers on the table under each page
   const show = !SC && !away && !turn && nearK < .3 && zoom < 1.05 && cur > 0 && cur < LAST, n = nums(cur);
