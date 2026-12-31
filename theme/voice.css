@@ -81,3 +81,6 @@ body:has(.v-desk)>header{display:none}.v-menu{position:absolute;z-index:2;inset:
 @media(prefers-reduced-motion:reduce){.open .v-box,.open .v-name{transform:none}}
 
 .v-gift{max-width:38em;margin:0 0 1.6em!important;padding:14px 22px;border-block:2px solid #c8943a;text-align:center;font-size:1.15em}
+
+/* the second book on /ideas */
+#pearls iframe{display:block;width:100%;height:max(100svh,560px);border:0;background:#3a1408}#pearls p{margin:0;padding:22px;text-align:center}#pearls .v-go{display:inline-block}
