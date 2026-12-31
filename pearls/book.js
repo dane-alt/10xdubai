@@ -345,14 +345,14 @@ function rate() {                                                        // its 
   el.style.left = (vw - w) / 2 + 'px'; { const a = brass.next, on = a?.visible, c = on && v3.copy(a.position).project(dcam) && (1 - v3.y) / 2 * vh, f = on && v3.set(a.position.x, a.position.y - a.scale.y * a.h / 2, a.position.z).project(dcam) && (1 - v3.y) / 2 * vh; el.style.top = clamp(on ? (vw < 700 ? f + 10 : c - el.offsetHeight / 2) : y + (vw < 700 ? 106 : 40), 8, uh - el.offsetHeight - 6) + 'px'; }   // between the arrows, or under them on a phone
 }
 const lifted = { i: null, el: null, timer: 0 };                            // hover: the idea under the mouse comes closer
-const settling = () => { const t0 = performance.now(), f = () => { sayIcon(); if (performance.now() - t0 < 460) requestAnimationFrame(f); }; requestAnimationFrame(f); };   // the speaker travels with the page
+const settling = () => { const t0 = performance.now(), f = () => { sayIcon(); self.wordsMove?.(); if (performance.now() - t0 < 460) requestAnimationFrame(f); }; requestAnimationFrame(f); };   // the speaker travels with the page
 function drop() { clearTimeout(lifted.timer); lifted.want = null; const el = lifted.el; if (!lifted.i) return; const i0 = lifted.i; lifted.i = null; lifted.old = i0; lifted.gone = performance.now(); el.classList.remove('up'); el.style.transform = lifted.rest; settling(); }
 function liftTick() { const i = lifted.i, t = lifted.el?.querySelector('i'); if (!i || !t) return; const m = votes.marks().find(x => x.i.id === i.id); t.hidden = !i.check || !m; if (m) t.toggleAttribute('data-on', m.on); }
 function raise(i) {
-  if (!shots || turn || cur !== want || near || zoom > 1.05) return; const [l, t, w, h] = i.at, a = onPage(i, l, t), b = onPage(i, l + w, t + h), w0 = b[0] - a[0], h0 = b[1] - a[1], s = Math.min(vw < 1000 ? 2.2 : SC.hover, (vw - 24) / w0, (uh - 16) / h0); if (s < 1.05) return;
-  let el = lifted.el; if (!el) { el = lifted.el = document.createElement('div'); el.id = 'lift'; el.innerHTML = '<b></b><i><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg></i>'; document.body.append(el);
+  if (self.askHolds?.() || !shots || turn || cur !== want || near || zoom > 1.05) return; const [l, t, w, h] = i.at, a = onPage(i, l, t), b = onPage(i, l + w, t + h), w0 = b[0] - a[0], h0 = b[1] - a[1], s = Math.min(vw < 1000 ? 2.2 : SC.hover, (vw - 24) / w0, (uh - 16) / h0); if (s < 1.05) return;
+  let el = lifted.el; if (!el) { el = lifted.el = document.createElement('div'); el.id = 'lift'; el.innerHTML = '<b></b><i><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg></i>'; document.body.insertBefore(el, document.getElementById('words'));
     el.onclick = e => { const i = lifted.i, touch = e.pointerType !== 'mouse'; if (!i || performance.now() - lifted.t < 450) return; if (!i.id) { const r = el.getBoundingClientRect(), q = onPage(i, i.at[0] + (e.clientX - r.left) / r.width * i.at[2], i.at[1] + (e.clientY - r.top) / r.height * i.at[3]); return press({ clientX: q[0], clientY: q[1] }, i.page); } const r = el.getBoundingClientRect(), x = i.at[0] + (e.clientX - r.left) / r.width * i.at[2], y = i.at[1] + (e.clientY - r.top) / r.height * i.at[3], [cl, ct, cw_, ch_] = i.check; if (votes.can() && x > cl - .012 && x < cl + cw_ + .13 && y > ct - .02 && y < ct + ch_ + .02) { votes.tick(i.id); liftTick(); } else { const q = onPage(i, x, y); press({ clientX: q[0], clientY: q[1] }, i.page); } };
-    el.onpointerleave = e => { if (e.pointerType === 'mouse') drop(); }; addEventListener('wheel', drop, { passive: true }); addEventListener('keydown', drop); addEventListener('blur', drop); }
+    el.onpointerleave = e => { if (e.pointerType === 'mouse' && !e.buttons && !self.askHolds?.() && !e.relatedTarget?.closest?.('#words')) drop(); }; addEventListener('wheel', drop, { passive: true }); addEventListener('keydown', drop); addEventListener('blur', drop); }
   const W1 = w0 * s, H1 = h0 * s, out = i.page % 2 ? Math.min(vw - 12, b[0] + (W1 - w0) * .12) - W1 : Math.max(12, a[0] - (W1 - w0) * .12), top = clamp((a[1] + b[1]) / 2 - H1 / 2, 8, Math.max(8, uh - H1 - 8));
   Object.assign(el.style, { transition: 'none', visibility: '', left: out + 'px', top: top + 'px', width: W1 + 'px', height: H1 + 'px' });
   const g = el.firstChild.style; g.backgroundImage = `url("${BOOK.pages[i.page - 1]}")`; g.backgroundSize = `${W1 / w}px ${H1 / h}px`; g.backgroundPosition = `${-l * W1 / w}px ${-t * H1 / h}px`;
@@ -361,7 +361,7 @@ function raise(i) {
 }
 const onCard = (d, u, v) => { const i = lifted.i || performance.now() - (lifted.gone || -1e4) < 390 && lifted.old; if (!i || i.page !== d.page || turn || near) return onPage(d, u, v); const q = lifted.el.getBoundingClientRect(); return [q.left + (u - i.at[0]) / i.at[2] * q.width, q.top + (v - i.at[1]) / i.at[3] * q.height]; };
 const riseAt = (e, tap) => { if (!SC?.hover || near || (!tap && e.pointerType !== 'mouse') || turn || cur !== want || cur < 1 || cur >= LAST) return null; const n = nums(cur); return [...(BOOK.ideas || []), ...(SC.rise || [])].find(i => n.includes(i.page) && within(i, e)); };
-function hover(e) { const i = riseAt(e); if (i === lifted.i && !lifted.want) return; if (!i) return drop(); if (lifted.want === i) return; clearTimeout(lifted.timer); lifted.want = i; lifted.timer = setTimeout(() => { lifted.want = null; if (lifted.i !== i) { drop(); raise(i); } }, 140); }
+function hover(e) { if (e.buttons || self.askHolds?.()) return; const i = riseAt(e); if (i === lifted.i && !lifted.want) return; if (!i) return drop(); if (lifted.want === i) return; clearTimeout(lifted.timer); lifted.want = i; lifted.timer = setTimeout(() => { lifted.want = null; if (lifted.i !== i) { drop(); raise(i); } }, 140); }
 function checks() {                                                      if (lifted.i && (turn || cur !== want)) drop(); else liftTick();                                                      // a check mark under the number of each idea, on pages that keep a place for it: idea.check
   const box = $('checks'), m = votes && !turn && cur === want && cur > 0 && cur < LAST ? votes.marks().filter(({ i }) => !near || nums(cur)[side] === i.page) : [], key = m.map(x => x.i.id).join();
   if (box.dataset.key !== key) { box.dataset.key = key; box.replaceChildren(...m.map(({ i }) => { const e = document.createElement('i'); e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg>'; if (i.dark) e.className = 'dark'; return e; })); }
@@ -683,7 +683,7 @@ function frame(now) {
   }
   if (slide) { const k = 1 - Math.exp(-dt * 9); sx += (slide[0] - sx) * k; sy += (slide[1] - sy) * k; if (Math.hypot(slide[0] - sx, slide[1] - sy) < .6) { [sx, sy] = slide; slide = null; keepPlace(); } more = true; }
   if (push && !grab) { sx -= push[0] * dt; sy -= push[1] * dt; hold(); const k = Math.exp(-dt * 4); push = [push[0] * k, push[1] * k]; if (Math.hypot(...push) < 12) { push = null; keepPlace(); } more = true; }
-  show3(); tools();
+  show3(); tools(); self.wordsMove?.();
   if (more || brassy.more) draw(); else { then = 0; if (rough) settle = setTimeout(() => { if (turn || grab) return; sharp(false); show3(); tools(); slowed = 3; }, 300); }
 }
 function marks(v = 0, away) {                                                     // page numbers on the table under each page
@@ -869,7 +869,7 @@ canvas.onpointerup = canvas.onpointercancel = e => {
   }
   grab = null;
 };
-canvas.onpointerleave = e => { hot(null); if (e.pointerType !== 'mouse' || e.relatedTarget?.closest?.('#lift')) return; drop(); };
+canvas.onpointerleave = e => { hot(null); if (e.pointerType !== 'mouse' || e.relatedTarget?.closest?.('#lift,#words,#ask')) return; drop(); };
 if (K > 1) canvas.addEventListener('wheel', e => {                         // the wheel moves the table, with Ctrl or a pinch on a trackpad it changes the size
   const u = e.deltaMode ? 30 : 1; if (e.ctrlKey || e.metaKey) { e.preventDefault(); return resize(size * Math.exp(-clamp(e.deltaY * u, -120, 120) * .006), e.clientX, e.clientY); }
   const x = sx, y = sy; push = slide = null; sx += (e.shiftKey ? e.deltaY : e.deltaX) * u; sy += (e.shiftKey ? 0 : e.deltaY) * u; hold(); if (x === sx && y === sy) { if (!INPAGE) e.preventDefault(); return; } e.preventDefault(); draw(); clearTimeout(resting); resting = setTimeout(keepPlace, 300);
@@ -907,4 +907,7 @@ if (location.hostname === 'localhost') self.bookTest = {                 // for 
   toEnd: t => { const f = films[0], v = f.reels[0].v; v.currentTime = v.duration - t; },
   spot: (p, u, v, k) => seated(k, () => onPage({ page: p }, u, v)),  link: (x, y) => linkAt({ clientX: x, clientY: y })?.url,
   near: (n, s) => { near = n; side = sideK = s; nearK = n ? 1 : 0; }, voice, goal: () => goal(), state: () => ({ size, sx, sy, cw, ch, vw, uh, cur, want, near, side, zoom, turning: !!turn, sound, films: films.map(f => ({ page: f.page, state: f.state, g: f.g, part: f.part, k: f.k, time: f.reels?.[0].v.currentTime, muted: f.reels?.[0].v.muted })) }) };
+  if (K === 1 && !SPLIT && self.Words) { const inside = () => (turn || cur !== want || cur < 1 || cur >= LAST || popped ? null : nums(cur).filter(p => p));
+    self.ASK = { title: "100 Pearls of Joy", place: () => { const s = document.getSelection(), l = s.anchorNode?.parentElement?.line; return l ? 'page ' + l[0] : ''; }, url: () => 'https://10xdubai.org/vote/' };
+    self.Words('words.json', { canvas, pages: inside, card: () => (near || turn ? null : lifted.i || performance.now() - (lifted.gone || -1e4) < 390 && lifted.old || null), at: (p, u, v) => onCard({ page: p }, u, v) }).then(draw); }
 })();
