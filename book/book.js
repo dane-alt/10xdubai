@@ -56,6 +56,7 @@ async function gold() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const arrowPath = g => { g.beginPath(); const q = [[14, 86], [330, 86], [292, 40], [306, 22], [392, 90], [392, 110], [306, 178], [292, 160], [330, 114], [14, 114]]; q.forEach((a, i) => g[i ? 'lineTo' : 'moveTo'](...a)); g.closePath(); };
   const lay = (tex, w, hh, name) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .3, side: THREE.DoubleSide })); m.castShadow = true; m.position.z = .16; m.visible = false; scene.add(m); brass[name] = m; m.w = w; m.h = hh; };
+  if (SC.brass) { const pic = async s => { const t = new THREE.Texture(await createImageBitmap(await (await fetch(s)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }; const [a, o] = await Promise.all([pic(SC.brass.arrow), pic(SC.brass.open)]); lay(o, 4.5, 1.055, 'open'); lay(a, 2.6, 1.28, 'next'); lay(a, 2.6, 1.28, 'prev'); brass.prev.scale.x = -1; return; }
   lay(plate(640, 150, g => { g.beginPath(); g.roundRect(8, 8, 624, 134, 30); }, g => { g.font = '500 78px Jost, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = '16px'; g.fillStyle = '#fff2cc'; g.fillText('OPEN', 329, 81.5); g.fillStyle = '#3f2408'; g.fillText('OPEN', 328, 79); }), 4.5, 1.055, 'open');
   const a = plate(406, 200, arrowPath); lay(a, 2.6, 1.28, 'next'); lay(a, 2.6, 1.28, 'prev'); brass.prev.scale.x = -1;
 }
@@ -63,7 +64,7 @@ async function gold() {
 function brassy() {
   if (!brass.next) return; const p = pose(), o = p.o * (1 - p.z), closed = cur === 0 && want === 0 && !turn, opening = turn && turn.a === 0;
   const same = brass.at && Math.abs(brass.at[0] - cam.position.x) + Math.abs(brass.at[1] - cam.position.y) + Math.abs(brass.at[2] - cam.position.z) < .004; if (!same) restAt = performance.now(); brass.at = cam.position.toArray();
-  const half = Math.tan(cam.fov * PI / 360) * cam.position.z, hw = half * cam.aspect, x = cam.position.x, unit = 2 * hw / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, y = low - .45 - w * .245, reach = opening || closed ? 4 : Math.min(hw * .5, 7.2);
+  const half = Math.tan(cam.fov * PI / 360) * cam.position.z, hw = half * cam.aspect, x = cam.position.x, unit = 2 * hw / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, drop = SC.brass ? clamp((half + low - (BAR + 8) * unit - w * .5) * .72, .45, 1.35) : .45, y = low - drop - w * .245, reach = opening || closed ? 4 : Math.min(hw * .5, 7.2);
   v3.set(x, y - w * .26, 0).project(cam); const seen = (1 - v3.y) / 2 * vh < vh - BAR + 2, still = calm || same && performance.now() - restAt > 60 || opening, ok = seen && zoom < 1.05, e = opening ? smooth(clamp(turn.t * 1.6 - .5)) : 1;
   const set = (m, on, px, k, wide, flip = 1) => { m.visible = on && k > .02; m.position.x = px; m.position.y = y; m.scale.set(wide / m.w * flip, wide / m.w, 1); m.material.opacity = k; m.material.alphaTest = Math.min(.3, k * .3); };
   const bar = opening ? 1 - smooth(clamp(turn.t * 3)) : closed ? 1 : 0; set(brass.open, bar > 0 && ok, x, bar, clamp(unit * 210, 3.2, 6)); if (brass.open.visible) brass.open.position.y = low - .55 - brass.open.scale.x * brass.open.h / 2;
@@ -342,7 +343,25 @@ function rate() {                                                        // its 
   votes.show(near ? [nums(cur)[side]] : nums(cur)); if (el.hidden || !shots) return; const [x, y] = onPage({ page: 1 }, 1, 1), w = el.offsetWidth;
   el.style.left = clamp(x - w, 8, vw - w - 8) + 'px'; el.style.top = clamp(y + (nearK < .3 ? 32 : 12), 8, uh - el.offsetHeight - 6) + 'px';
 }
-function checks() {                                                      // a check mark under the number of each idea, on pages that keep a place for it: idea.check
+const lifted = { i: null, el: null, timer: 0 };                            // hover: the idea under the mouse comes closer
+function drop() { clearTimeout(lifted.timer); if (lifted.i) setTimeout(draw, 20); lifted.want = null; const el = lifted.el; if (!lifted.i) return; lifted.i = null; el.classList.remove('up'); el.style.transform = lifted.rest; }
+function liftTick() { const i = lifted.i, t = lifted.el?.querySelector('i'); if (!i || !t || !votes) return; const m = votes.marks().find(x => x.i.id === i.id); t.hidden = !i.check || !m; if (m) t.toggleAttribute('data-on', m.on); }
+function raise(i) {
+  if (!shots || turn || cur !== want || near || zoom > 1.05) return; const [l, t, w, h] = i.at, a = onPage(i, l, t), b = onPage(i, l + w, t + h), w0 = b[0] - a[0], h0 = b[1] - a[1], s = Math.min(vw < 1000 ? 2.2 : SC.hover, (vw - 24) / w0, (uh - 16) / h0); if (s < 1.05) return;
+  let el = lifted.el; if (!el) { el = lifted.el = document.createElement('div'); el.id = 'lift'; el.innerHTML = '<b></b><i><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg></i>'; document.body.append(el);
+    el.onclick = e => { const i = lifted.i, touch = e.pointerType !== 'mouse'; if (!i || performance.now() - lifted.t < 450) return; if (!i.id) { const r = el.getBoundingClientRect(), q = onPage(i, i.at[0] + (e.clientX - r.left) / r.width * i.at[2], i.at[1] + (e.clientY - r.top) / r.height * i.at[3]), f = { clientX: q[0], clientY: q[1] }, link = linkAt(f), pic = !link && pictureAt(f); drop(); if (link) follow(link); else if (pic) popUp(pic); else if (!touch) readOpen(bookAt(f), i.page); return; } const r = el.getBoundingClientRect(), x = i.at[0] + (e.clientX - r.left) / r.width * i.at[2], y = i.at[1] + (e.clientY - r.top) / r.height * i.at[3], [cl, ct, cw_, ch_] = i.check; if (votes.can() && x > cl - .012 && x < cl + cw_ + .13 && y > ct - .02 && y < ct + ch_ + .02) { votes.tick(i.id); liftTick(); } else if (touch) drop(); };
+    el.onpointerleave = e => { if (e.pointerType === 'mouse' && !e.relatedTarget?.closest?.('#say')) drop(); }; addEventListener('wheel', drop, { passive: true }); addEventListener('keydown', drop); addEventListener('blur', drop); }
+  const W1 = w0 * s, H1 = h0 * s, out = i.page % 2 ? Math.min(vw - 12, b[0] + (W1 - w0) * .12) - W1 : Math.max(12, a[0] - (W1 - w0) * .12), top = clamp((a[1] + b[1]) / 2 - H1 / 2, 8, Math.max(8, uh - H1 - 8));
+  Object.assign(el.style, { transition: 'none', left: out + 'px', top: top + 'px', width: W1 + 'px', height: H1 + 'px' });
+  const g = el.firstChild.style; g.backgroundImage = `url("${BOOK.pages[i.page - 1]}")`; g.backgroundSize = `${W1 / w}px ${H1 / h}px`; g.backgroundPosition = `${-l * W1 / w}px ${-t * H1 / h}px`;
+  const k = el.querySelector('i'); if (i.check) { const [x, y, cw_, ch_] = i.check; k.style.cssText = `left:${(x - l) / w * 100}%;top:${(y - t) / h * 100}%;width:${cw_ / w * 100}%;height:${ch_ / h * 100}%`; } k.hidden = !i.check;
+  lifted.rest = `translate(${(a[0] + b[0]) / 2 - out - W1 / 2}px, ${(a[1] + b[1]) / 2 - top - H1 / 2}px) scale(${1 / s})`; el.style.transform = lifted.rest; el.offsetWidth; el.style.transition = ''; lifted.i = i; lifted.t = performance.now(); lifted.box = [out, top, W1, H1]; setTimeout(draw, 360); el.classList.add('up'); el.style.transform = 'none'; liftTick();
+}
+const onCard = (d, u, v) => { const i = lifted.i; if (!i || i.page !== d.page) return onPage(d, u, v); const [x, y, W1, H1] = lifted.box; return [x + (u - i.at[0]) / i.at[2] * W1, y + (v - i.at[1]) / i.at[3] * H1]; };
+const riseAt = (e, tap) => { if (!SC?.hover || near || (!tap && e.pointerType !== 'mouse') || turn || cur !== want || cur < 1 || cur >= LAST) return null; const n = nums(cur); return [...(BOOK.ideas || []), ...(SC.rise || [])].find(i => n.includes(i.page) && within(i, e)); };
+function hover(e) { const i = riseAt(e); if (i === lifted.i && !lifted.want) return; if (!i) return drop(); if (lifted.want === i) return; clearTimeout(lifted.timer); lifted.want = i; lifted.timer = setTimeout(() => { lifted.want = null; if (lifted.i !== i) { drop(); raise(i); } }, 140); }
+document.addEventListener('pointerover', e => { if (lifted.i && e.pointerType === 'mouse' && !e.target.closest?.('#lift,#say,canvas')) drop(); });
+function checks() {                                                      if (lifted.i && (turn || cur !== want || !nums(cur).includes(lifted.i.page))) drop(); else liftTick();                                                      // a check mark under the number of each idea, on pages that keep a place for it: idea.check
   const box = $('checks'), m = votes && !turn && cur === want && cur > 0 && cur < LAST ? votes.marks().filter(({ i }) => !near || nums(cur)[side] === i.page) : [], key = m.map(x => x.i.id).join();
   if (box.dataset.key !== key) { box.dataset.key = key; box.replaceChildren(...m.map(({ i }) => { const e = document.createElement('i'); e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg>'; if (i.dark) e.className = 'dark'; return e; })); }
   m.forEach(({ i, on }, k) => {
@@ -560,7 +579,7 @@ function plan() {
 const upright = () => innerWidth < innerHeight * .85 && innerWidth < 700;
 let bit = 0, lean = false, leaning = 0, whole = false; const eye = { pos: null, target: null };
 const kindOf = p => BOOK.pictures?.[p] || '', bits = (p = nums(cur)[side]) => (!p || p === 1 || kindOf(p) === 'f' || p === 3 ? 0 : kindOf(p) === 's' ? 1 : 2);
-const canLean = () => !near && cur > 0 && cur < LAST && !!nums(cur)[1] && kindOf(nums(cur)[1]) !== 'f' && !(SC.whole || []).includes(nums(cur)[1]);
+const canLean = () => !SC?.hover && !near && cur > 0 && cur < LAST && !!nums(cur)[1] && kindOf(nums(cur)[1]) !== 'f' && !(SC.whole || []).includes(nums(cur)[1]);
 function goal() { if (near && side && here()?.open) return 'right'; if (near) return !side ? (bits() ? ['leftAll', 'first0', 'second0'][bit] : 'left') : !bits() ? 'right' : kindOf(nums(cur)[1]) === 's' ? [(BOOK.titles?.[nums(cur)[1]]?.[0] || 0) > .42 ? 'textWide' : 'text', 'pic'][bit] : ['right', 'first', 'second'][bit]; return lean && canLean() ? 'read' : 'spread'; }
 function lookSoon() { clearTimeout(leaning); closerWord(); if (SC && !near && !whole && canLean()) leaning = setTimeout(() => { if (turn || grab || zoom > 1.05) return; lean = true; closerWord(); draw(); }, calm ? 0 : 2600); }
 function closerWord() { if (!SC) return; const b = $('eye'); b.hidden = near || !canLean(); b.textContent = lean ? 'Both pages' : 'Closer'; }
@@ -756,9 +775,9 @@ voice.ontimeupdate = () => {                                             // the 
 };
 function voiceHere() { if (!aloud) return; if (nums(cur).includes(aloud.p)) { if (!near && canLean()) { lean = !whole; closerWord(); } return; } const p = nums(cur).find(p => p && aloud.c.pages[p] !== undefined); if (p) say(p); else hushVoice(); }   // the reader turned to another page: the voice follows, or stops at the end of the chapter
 function sayIcon() {
-  const el = $('say'), p = SC && shots && !turn && cur > 0 && cur < LAST ? titled() : 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onPage(d, l, t), B = onPage(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
+  const el = $('say'), p = SC && shots && !turn && cur > 0 && cur < LAST ? titled() : 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onCard(d, l, t), B = onCard(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
   if (A[0] > vw || B[0] + g + s < 0) { el.hidden = true; return; }
-  el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.setAttribute('aria-pressed', aloud?.p === p);
+  el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.style.opacity = lifted.i?.page === p && performance.now() - lifted.t < 340 ? 0 : 1; el.setAttribute('aria-pressed', aloud?.p === p);
   el.setAttribute('aria-label', (aloud?.p === p ? 'Stop reading ' : 'Read aloud: ') + ((BOOK.chapters || []).filter(c => c.page <= p).at(-1)?.title || 'this page'));
 }
 if (SC) {
@@ -784,7 +803,7 @@ canvas.onpointerdown = e => {
   else if (fingers.size === 1) grab = { x: e.clientX, y: e.clientY, px: panX, py: panY, sx, sy, at: performance.now() }; slide = push = null;
 };
 canvas.onpointermove = e => {
-  if (!fingers.has(e.pointerId)) { const l = linkAt(e); hot(l, e); canvas.style.cursor = l || onCheck(e) || onIdea(e) || pictureAt(e) ? 'pointer' : K > 1 || SC ? 'pointer' : near ? 'zoom-out' : 'zoom-in'; return; } fingers.set(e.pointerId, e);
+  if (!fingers.has(e.pointerId)) { hover(e); const l = linkAt(e); hot(l, e); canvas.style.cursor = l || onCheck(e) || onIdea(e) || pictureAt(e) ? 'pointer' : K > 1 || SC ? 'pointer' : near ? 'zoom-out' : 'zoom-in'; return; } fingers.set(e.pointerId, e);
   if (pinch && fingers.size === 2) { if (K > 1) { const [a, b] = [...fingers.values()], x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2; sx -= x - pinch.x; sy -= y - pinch.y; pinch.x = x; pinch.y = y; resize(pinch.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d, x, y); return; } const [a, b] = [...fingers.values()]; zoom = clamp(pinch.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d, 1, 5); draw(); return; }
   if (!grab) return;
   const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
@@ -816,11 +835,11 @@ canvas.onpointerup = canvas.onpointercancel = e => {
     if (link) { grab = null; return follow(link); } if (picture) { grab = null; return popUp(picture); }
     const p = cur > 0 && cur < LAST && pageAt(e); if (p && !onCheck(e) && !onIdea(e) && (K > 1 || (!BOOK.ideas?.some(i => i.page === p) && zoom < 1.05))) { grab = null; return K > 1 ? closer(e) : readOpen(bookAt(e), p); }   // a tap on the text: read it large
     if (K > 1) { grab = null; return r || cur === 0 ? forward() : backward(); }
-    const idea = onIdea(e), check = onCheck(e); if (check) votes.tick(check.id); else if (idea) votes.open(idea.id); else if (cur === 0) go(1); else if (cur === LAST) go(LAST - 1); else if (zoom > 1.05) { eased(); draw(); } else setNear(!near, near ? side : r);
+    const idea = onIdea(e), check = onCheck(e), rise = riseAt(e, true); if (lifted.i && !rise) { drop(); } else if (rise && !check) { if (lifted.i !== rise) { drop(); raise(rise); } } else if (check) votes.tick(check.id); else if (idea) votes.open(idea.id); else if (cur === 0) go(1); else if (cur === LAST) go(LAST - 1); else if (zoom > 1.05) { eased(); draw(); } else setNear(!near, near ? side : r);
   }
   grab = null;
 };
-canvas.onpointerleave = () => hot(null);
+canvas.onpointerleave = e => { hot(null); if (e.pointerType !== 'mouse' || e.relatedTarget?.closest?.('#lift,#say')) return; drop(); };
 if (K > 1) canvas.addEventListener('wheel', e => {                         // the wheel moves the table, with Ctrl or a pinch on a trackpad it changes the size
   const u = e.deltaMode ? 30 : 1; if (e.ctrlKey || e.metaKey) { e.preventDefault(); return resize(size * Math.exp(-clamp(e.deltaY * u, -120, 120) * .006), e.clientX, e.clientY); }
   const x = sx, y = sy; push = slide = null; sx += (e.shiftKey ? e.deltaY : e.deltaX) * u; sy += (e.shiftKey ? 0 : e.deltaY) * u; hold(); if (x === sx && y === sy) { if (!INPAGE) e.preventDefault(); return; } e.preventDefault(); draw(); clearTimeout(resting); resting = setTimeout(keepPlace, 300);
