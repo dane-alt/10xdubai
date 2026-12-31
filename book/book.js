@@ -113,13 +113,8 @@ function tidy(keep) {
 // ---------- the shape of an open book
 // Distance from the gutter for each column of the mesh, closer together near the gutter.
 const D = Array.from({ length: NX + 1 }, (_, i) => W * (i / NX) ** 1.7);
-const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), gutterZ = f => C + T * Math.max(f, 1 - f) - .07;   // the fold lies just under the higher side
-const REST = 5;                                                         // inches over which a page settles from the fold to its own height
-// Slope of the resting surface on one side at distance d, for a book open at fraction f.
-function slope(side, f, d) {
-  const h = C + Math.max(.05, T * (side > 0 ? 1 - f : f)), g = gutterZ(f), b = .035 * (side > 0 ? 1 - f : f);   // a long, slow rise: a picture across the fold keeps its shape
-  return Math.atan((h - g) / REST * Math.exp(-d / REST) + b * Math.exp(1 - d / 4) / 4 * (1 - d / 4));
-}
+const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), gutterZ = f => C + T * Math.max(f, 1 - f);   // both open pages lie flat at this one height
+const slope = () => 0;                                                   // no rise and no dip at the fold
 // One page surface. e is how far it has turned: 0 lies on the right, 1 lies on the left.
 function surface(pos, f, e, lift) {
   let k = 0;
@@ -144,7 +139,7 @@ function sheetGeo(mirror) {
   const g = new THREE.BufferGeometry(), n = (NX + 1) * (NY + 1), uv = new Float32Array(n * 2), col = new Float32Array(n * 3), ix = [];
   for (let j = 0, k = 0; j <= NY; j++) for (let i = 0; i <= NX; i++, k++) {
     uv[2 * k] = SPLIT ? .5 + (mirror ? -.5 : .5) * D[i] / W : mirror ? 1 - D[i] / W : D[i] / W; uv[2 * k + 1] = j / NY;
-    col.fill(1 - .2 * Math.exp(-D[i] / .22), 3 * k, 3 * k + 3);               // soft shade in the fold
+    col.fill(1, 3 * k, 3 * k + 3);                                              // no shade in the fold
     if (i < NX && j < NY) { const a = k, b = k + 1, c = k + NX + 1, d = c + 1; ix.push(a, c, b, b, c, d); }
   }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -160,6 +155,7 @@ const right = sheet(false, THREE.FrontSide), left = sheet(true, THREE.BackSide);
 const face = sheet(false, THREE.FrontSide), back = sheet(true, THREE.BackSide);
 // Nothing light may show through the fold: a dark thread behind it, and the resting pages a little behind the turning one.
 const seam = new THREE.Mesh(new THREE.PlaneGeometry(.012, H * .998), new THREE.MeshBasicMaterial({ color: 0x1d1713, side: THREE.DoubleSide })); book.add(seam);
+const thread = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, H / 2, 0), new THREE.Vector3(0, -H / 2, 0)]), new THREE.LineBasicMaterial({ color: 0 })); book.add(thread);   // the middle of the book: one pixel, black
 for (const m of [right, left]) Object.assign(m.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 right.castShadow = left.castShadow = face.castShadow = true;
 face.material.shadowSide = THREE.DoubleSide;
@@ -564,7 +560,7 @@ function pose() {
     f.mesh.visible = !!on && f.k > 0; f.mesh.material.opacity = f.k; if (f.mesh.visible) lay(f, on);
     f.over.visible = f.mesh.visible && !!f.fading;
   }
-  seam.position.set(gutterX(f), 0, gutterZ(f) - .04);
+  seam.position.set(gutterX(f), 0, gutterZ(f) - .04); thread.position.set(gutterX(f), 0, gutterZ(f) + .012); thread.visible = left.visible && right.visible;
   poseCase(open, shut); if (open < .004 || shut > .996) for (const m of [left, right, stackL, stackR]) m.visible = false;   // a closed cover hides the pages; their fine edges would shine through
   block.visible = !!SC && (open < .004 || shut > .996); block.position.set(shut > .996 ? -S - W / 2 - C / 2 : W / 2 + .02, 0, C + (S - C) / 2);
   const o = turn ? smooth(open) : open > .5 ? 1 : 0, z = smooth(shut);
