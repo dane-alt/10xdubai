@@ -1,10 +1,10 @@
 
 /* the menu at the left end of the banner. Its parent is positioned and as high as the banner; --mh: the height in which the bands stand in the middle (without the 7px gold band). No script: a press beside the open panel closes it */
-.gmenu{position:absolute;z-index:5;left:clamp(0px,1vw,18px);top:0;height:var(--mh,calc(100% - 7px));pointer-events:auto;font:400 21px/1.25 Jost,sans-serif;text-align:left;border:0}.gmenu.gmenu.gmenu{border:0}.gmenu.gmenu.gmenu summary::after{content:none}
+.gmenu{position:absolute;z-index:5;left:calc(var(--m,20px) - var(--c,26px)*.5);top:0;height:var(--mh,calc(100% - 7px));pointer-events:auto;font:400 21px/1.25 Jost,sans-serif;text-align:left;border:0}.gmenu.gmenu.gmenu{border:0}.gmenu.gmenu.gmenu summary::after{content:none}
 .gmenu.gmenu summary{display:flex;gap:0;align-items:center;height:100%;min-width:44px;padding:0;box-sizing:border-box;list-style:none;cursor:pointer;color:#f3cb6b;-webkit-tap-highlight-color:#0000}.gmenu summary::-webkit-details-marker{display:none}
-/* three bars of solid brass, a picture with their shadow (banner/1847), as high as the wall: 4 x 3 tiles, the bars in the left half */
-.gmenu .bands{flex:none;height:100%;aspect-ratio:4/3;margin-right:-44px;background:url(../img/bars.webp) 0 50%/auto 100% no-repeat;transition:filter .2s}.gmenu .bands i{display:none}
-.gmenu .word{position:relative;margin-left:0;padding:3px 13px 5px;border-radius:4px;background:#000c;opacity:0;transform:translateX(-5px);transition:opacity .2s,transform .2s;letter-spacing:.03em}
+/* three bars of solid brass, a picture with their shadow (banner/1852), --c high with .5 --c around */
+.gmenu .bands{flex:none;height:calc(2*var(--c,26px));aspect-ratio:1.1;background:url(../img/bars2.webp) 0 0/100% 100%;transition:filter .2s}.gmenu .bands i{display:none}
+.gmenu .word{display:none}
 .gmenu summary:focus-visible{outline:2px solid #fbe8b0;outline-offset:-4px;border-radius:4px}.gmenu summary:focus-visible .word,.gmenu[open] .word{opacity:1;transform:none}
 @media(hover:hover){.gmenu summary:hover .word{opacity:1;transform:none}.gmenu summary:hover .bands{filter:brightness(1.12)}}
 .gmenu[open] summary::before{content:"";position:fixed;inset:0;z-index:-1;cursor:default}
@@ -12,6 +12,6 @@
 .gmenu .panel::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:url(../img/hammered.webp) 0 -40px/190px auto}
 .gmenu .panel a{display:flex;align-items:center;min-height:48px;padding:3px 26px;box-sizing:border-box;color:#f3cb6b;text-decoration:none;text-shadow:0 1px 6px #020a26}
 .gmenu .panel a:hover,.gmenu .panel a:focus-visible,.gmenu .panel a[aria-current]{background:#020a2680;color:#ffe9ae}.gmenu .panel a:focus-visible{outline:2px solid #fbe8b0;outline-offset:-3px}
-@media(max-aspect-ratio:4/5){.gmenu .bands{transform:scale(1.3);transform-origin:0 50%}.gmenu .word{display:none}}
+@media(max-aspect-ratio:4/5){.gmenu .word{display:none}}
 @media(prefers-reduced-motion:reduce){.gmenu .word{transition:none}}
 .v-front .gmenu{--mh:var(--t)}
