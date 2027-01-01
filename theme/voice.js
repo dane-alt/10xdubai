@@ -22,7 +22,13 @@
     const last = () => { let n = 0; try { n = +localStorage.getItem(PLACE); } catch {} if (after) after.hidden = !(n > 1); if (resume) { resume.hidden = !(n > 1); resume.href = '#read-' + n; resume.textContent = `${resume.dataset.words} ${n}`; } };
     const keep = () => { try { const n = +/^#page-(\d+)$/.exec(f.contentWindow.location.hash)?.[1]; if (n > 1) localStorage.setItem(PLACE, n); } catch {} };   // the page where the reader stopped
     const wanted = () => /^#read(?:-(\d+))?$/.exec(location.hash);
-    const dress = on => { if (front) { front.style.setProperty('--back', on ? '0s' : '1.5s'); front.style.setProperty('--up', (on ? scrollY : 0) + 'px'); front.inert = on; scrollTo(0, 0); } shelf.classList.toggle('open', on); document.documentElement.classList.toggle('reading', on); if (parent !== self) parent.postMessage({ book: on ? 'open' : 'closed' }, '*'); };
+    const meet = () => { const b = front?.querySelector('.v-box img.b'), box = b?.closest('.v-box'); let s; try { s = f.contentWindow.shut; } catch {} if (!b || !s) return;   // the picture grows until its book lies on the closed book behind it
+      const q = [b.offsetLeft - b.offsetWidth / 2, b.offsetTop - b.offsetHeight / 2], l = q[0] + b.offsetWidth * .0063, r = q[0] + b.offsetWidth * .9103, y = q[1] + b.offsetHeight * .8682, k = (s[1] - s[0]) / (r - l), ox = box.offsetWidth * .5, oy = box.offsetHeight * .42, top = box.offsetTop;
+      if (!(k > .5 && k < 3)) return;
+      for (const i of box.querySelectorAll('img.t')) { const to = f.contentWindow.shutThings?.[/room-desk-([a-z]+\d?)/.exec(i.getAttribute('src'))?.[1]]; if (!to) continue;   // and every thing on the desk goes to its own place there
+        const c = i.classList.contains('corner') ? .5 : 0, cx = i.offsetLeft + c * i.offsetWidth, cy = i.offsetTop + c * i.offsetHeight; i.style.setProperty('--to', `translate(${(to[0] - s[0]) / k + l - cx}px,${(to[1] - s[2]) / k + y - cy}px) scale(${to[2] / k / i.offsetWidth})`); }
+      box.style.setProperty('--move', `translate(${s[0] - ox - k * (l - ox)}px,${s[2] - top - oy - k * (y - oy)}px) scale(${k})`); };
+    const dress = on => { if (on) meet(); if (front) { front.style.setProperty('--back', on ? '0s' : '1.5s'); front.style.setProperty('--up', (on ? scrollY : 0) + 'px'); front.inert = on; scrollTo(0, 0); } shelf.classList.toggle('open', on); document.documentElement.classList.toggle('reading', on); if (parent !== self) parent.postMessage({ book: on ? 'open' : 'closed' }, '*'); };
     const set = (on, first, page = 1) => {
       if (on && open && !first) { turn('#page-' + page); return; }
       if (on === open && !first) return; if (!on && !first) keep(); open = on; last();

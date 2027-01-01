@@ -1,5 +1,5 @@
 /* the vote page in black, gold and navy, on top of site.css, voice.css and dark.css */
-header{display:block}header a{display:inline;min-height:0}
+header{display:block}header>a{display:inline;min-height:0}
 main.v{display:block;width:min(980px,100%);padding-bottom:70px;--a:#f3cb6b;--on:#1a1205;--line:#a87f3866;--soft:#17130d;--edge:#c8943a;--ink:#efe9df;color:#efe9df}
 main.v .v-head{max-width:none}main.v h1,main.v h2,main.v legend{color:#f3cb6b}
 main.v .v-gift{margin:0 0 40px;padding:18px 0;border-block:1px solid #c8943a}
