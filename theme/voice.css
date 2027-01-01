@@ -98,3 +98,5 @@ body:has(.v-desk)>header{display:none}.v-menu{position:absolute;z-index:2;inset:
 .v-night:has(.v-box .b) .v-cover span{left:50vw;top:calc(var(--y) + var(--bk) + (var(--book) - .41)*var(--hb))}
 .v-night .v-silk{width:100%;min-height:clamp(112px,15svh,150px);padding:calc(var(--g) + 10px) 24px 10px;-webkit-mask:none;mask:none}.v-night .v-silk a{min-height:48px;font-size:clamp(19px,1.35vw,23px)}
 @media(max-aspect-ratio:4/5){.v-night:has(.v-box .b){--tall:1.1;--u:min(100vw,var(--hb)*.72)}.v-night .v-box img.b{width:var(--u);left:calc(50vw + var(--u)*.041)}.v-night:has(.v-box .b) .v-cover span{top:calc(var(--y) + var(--bk) + (var(--book) - .49)*var(--hb))}.v-night .v-silk{min-height:120px}}
+/* Dane, Jan 1, 2027, 19:54 UTC: the upper band slimmer and hammered like the lower one; the blue alone, all links are in the menu */
+.v-night{--g:5px!important}.v-front::before{background:url(../img/hammered.webp) 0 -60px/150px auto!important}.v-night .v-silk{min-height:clamp(64px,9svh,92px);padding:0}.v-silk::before{height:7px}
