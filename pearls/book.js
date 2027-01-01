@@ -579,7 +579,7 @@ function pose() {
   if (SC) aside(clamp(open * 1.5) * (1 - z));
   book.position.z = JK + .004;
   book.position.x = mix(mix(-W / 2, OFF / 2, o), OFF + W / 2, z);
-  if (SC) { book.position.x -= (gutterX(f) + book.position.x) * o * (1 - z); return { o, z, fold: 0 }; }
+  if (SC) { book.position.x = mix(mix(-W / 2, -gutterX(f), o), OFF + W / 2, z); return { o, z, fold: 0 }; }
   return { o, z, fold: gutterX(f) + book.position.x };
 }
 
@@ -670,7 +670,7 @@ let shaded = '';
 function look({ o, z, fold }) {
   const lean = f => { if (!SC || !SC.lean) return f.pos; const d = f.pos.distanceTo(f.target); return f.target.clone().add(new THREE.Vector3(0, -Math.cos(SC.lean) * d, Math.sin(SC.lean) * d)); };
   if (SC && SC.low) { const e = o * (1 - z), a = SC.low, b = SC.sun; sun.position.set(mix(a[0], b[0], e), mix(a[1], b[1], e), mix(a[2], b[2], e)); }   // a lower sun on the closed book: a longer shadow
-  if (SC && SC.low) table.material.opacity = mix(.62, .4, o * (1 - z));
+  const up0 = turn ? Math.sin(PI * clamp(turn.t)) : 0; if (SC && SC.low) table.material.opacity = mix(.62, .4, o * (1 - z)) * (1 - .45 * up0);
   const pos = new THREE.Vector3(), tg = new THREE.Vector3(), up = turn ? Math.sin(PI * clamp(turn.t)) : 0;
   const page = { pos: shots.left.pos.clone().lerp(shots.right.pos, sideK), target: shots.left.target.clone().lerp(shots.right.target, sideK) };
   if (SC) { const g = shots[goal()]; if (!eye.pos || nearK < .002 || calm) { eye.pos = g.pos.clone(); eye.target = g.target.clone(); } page.pos = eye.pos.clone(); page.target = eye.target.clone(); }
