@@ -23,7 +23,7 @@
     const keep = () => { try { const n = +/^#page-(\d+)$/.exec(f.contentWindow.location.hash)?.[1]; if (n > 1) localStorage.setItem(PLACE, n); } catch {} };   // the page where the reader stopped
     const wanted = () => /^#read(?:-(\d+))?$/.exec(location.hash);
     const meet = () => { const b = front?.querySelector('.v-box img.b'), box = b?.closest('.v-box'); let s; try { s = f.contentWindow.shut; } catch {} if (!b || !s) return;   // the picture grows until its book lies on the closed book behind it
-      const q = [b.offsetLeft - b.offsetWidth / 2, b.offsetTop - b.offsetHeight / 2], l = q[0] + b.offsetWidth * .0063, r = q[0] + b.offsetWidth * .9103, y = q[1] + b.offsetHeight * .8682, k = (s[1] - s[0]) / (r - l), ox = box.offsetWidth * .5, oy = box.offsetHeight * .42, top = box.offsetTop;
+      const q = [b.offsetLeft - b.offsetWidth / 2, b.offsetTop - b.offsetHeight / 2], l = q[0] + b.offsetWidth * .10905, r = q[0] + b.offsetWidth * .82489, y = q[1] + b.offsetHeight * .8682, k = (s[1] - s[0]) / (r - l), ox = box.offsetWidth * .5, oy = box.offsetHeight * .42, top = box.offsetTop;
       if (!(k > .5 && k < 3)) return;
       for (const i of box.querySelectorAll('img.t')) { const to = f.contentWindow.shutThings?.[/room-desk-([a-z]+\d?)/.exec(i.getAttribute('src'))?.[1]]; if (!to) continue;   // and every thing on the desk goes to its own place there
         const c = i.classList.contains('corner') ? .5 : 0, cx = i.offsetLeft + c * i.offsetWidth, cy = i.offsetTop + c * i.offsetHeight; i.style.setProperty('--to', `translate(${(to[0] - s[0]) / k + l - cx}px,${(to[1] - s[2]) / k + y - cy}px) scale(${to[2] / k / i.offsetWidth})`); }

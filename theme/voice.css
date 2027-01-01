@@ -100,3 +100,7 @@ body:has(.v-desk)>header{display:none}.v-menu{position:absolute;z-index:2;inset:
 @media(max-aspect-ratio:4/5){.v-night:has(.v-box .b){--tall:1.1;--u:min(100vw,var(--hb)*.72)}.v-night .v-box img.b{width:var(--u);left:calc(50vw + var(--u)*.041)}.v-night:has(.v-box .b) .v-cover span{top:calc(var(--y) + var(--bk) + (var(--book) - .49)*var(--hb))}.v-night .v-silk{min-height:120px}}
 /* Dane, Jan 1, 2027, 19:54 UTC: the upper band slimmer and hammered like the lower one; the blue alone, all links are in the menu */
 .v-night{--g:5px!important}.v-front::before{background:url(../img/hammered.webp) 0 -60px/150px auto!important}.v-night .v-silk{min-height:clamp(64px,9svh,92px);padding:0}.v-silk::before{height:7px}
+/* the closed book with its own long shadow: a picture 1.2629 times as wide (home desk.py) */
+.v-night .v-box img.b{width:calc(var(--hb)*1.7933);max-width:none}@media(max-aspect-ratio:4/5){.v-night .v-box img.b{width:calc(var(--u)*1.2629)}}
+/* phone: the speaker beside the OPEN bar, clear of the tea */
+@media(max-aspect-ratio:4/5){.v-night:has(.v-box .b) .v-tune{top:calc(var(--y) + var(--bk) + (var(--book) - .49)*var(--hb) - 24px)}}

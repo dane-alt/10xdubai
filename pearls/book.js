@@ -48,7 +48,7 @@ function garnish() {                                                     // lays
     const room = s.whole && vh < 480 && s.side === 'down' ? 0 : s.whole ? clamp(((s.side === 'up' ? top : vh - FOOT - low) + 10 - 2 * rr) / (gh * .12) + 1) : 1;
     const q = lifted.r, over = q && lifted.k > 0 && X + gw / 2 > q[0] && (apart > .5 ? s.open * vw : X) - gw / 2 < q[0] + q[2]; let Y1 = s.whole ? clamp(Y, ban + rr, vh - FOOT - rr) : g.corner ? ban + gh / 2 - 3 : /^candle/.test(g.n) && Y < vh / 2 ? Math.max(Y, BAN + rr) : Y, ox = s.open * vw; let oy = s.side === 'up' ? Math.min(Y, top - gap - gh / 2) : s.side === 'down' ? Math.max(Y, low + gap + gh / 2) + (vh < 480 ? gh : 0) : Y; if (s.whole) { oy = s.side === 'up' ? clamp(top - gap - rr, rr, Math.max(rr, Y)) : Math.max(Math.min(vh - FOOT - rr, Math.max(Y, low + rr)), rr); ox = mix(X < vw / 2 ? -gw * .6 : vw + gw * .6, ox, smooth(room)); if (over) ox = mix(ox, X < vw / 2 ? -gw * .6 : vw + gw * .6, smooth(lifted.k)); } else if (over) oy = mix(oy, s.side === 'up' ? Math.min(oy, q[1] - 5 - gh / 2) : Math.max(oy, q[1] + q[3] + 8 + gh / 2), smooth(lifted.k)); if (g.corner) { const k = clamp((top + gh * .1 - ban) / (gh * .94), .52, 1); gw = mix(gw, gw * k, apart); gh = mix(gh, gh * k, apart); ox = vw - gw / 2 + 3 + gw * .09; oy = Math.min(ban + gh / 2 - 3, top - gap - gh * .32); } let px = mix(g.corner ? vw - gw / 2 + 3 : X, ox, apart) - vw / 2; if (ZONE && s.side === 'down' && !g.corner) { const e = ZONE + 12 + gw / 2 - Math.abs(px), d = smooth(DEEP()); if (e > 0) px += (px < 0 ? -1 : 1) * d * (ZONE + 12 + gw * .5 > vw / 2 + gw * .22 ? vw / 2 + gw * .6 - Math.abs(px) : e); } const py = mix(Y1, oy, apart) - vh / 2; m.visible = py - gh / 2 < vh / 2 && py + gh / 2 > -vh / 2; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * u, gh * u, 1); if (m.mirror) { m.mirror.visible = m.visible; m.mirror.position.set(x + px * u, y - (py + gh * .6) * u, -.025); m.mirror.scale.set(gw * .94 * u, gh * .86 * u, 1); } }
   if (sheen) { const at = (X, Y, Z) => { v3.set(X, Y, Z).project(cam); return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh]; }, s = W / 2 + OV, e = W + OV, yy = -H / 2 - OV, l = mix(at(-s, yy, 0)[0], at(-e, yy, 0)[0], apart), r = mix(at(s, yy, 0)[0], at(e, yy, 0)[0], apart), b0 = at(0, yy, 0)[1], th = Math.max(8, (b0 - at(0, yy, S + C)[1]) * 1.25);
-    const lid = apart > .5 && turn && Math.min(turn.a, turn.b) < 1 ? clamp(((turn.a < turn.b ? turn.t : 1 - turn.t) - .85) * 7) : 1, still = lid * clamp(1 - nearK * 8); sheen.material.opacity = .5 * still * Math.abs(2 * apart - 1) ** 6; sheen.position.set(x + ((l + r) / 2 - vw / 2) * u, y - (b0 + th / 2 - 1 - vh / 2) * u, -.022); sheen.scale.set((r - l) * .995 * u, th * u, 1); }
+    const lid = apart > .5 && turn && Math.min(turn.a, turn.b) < 1 ? clamp(((turn.a < turn.b ? turn.t : 1 - turn.t) - .85) * 7) : 1, still = lid * clamp(1 - nearK * 8); sheen.material.opacity = .2 * still * Math.abs(2 * apart - 1) ** 6; sheen.position.set(x + ((l + r) / 2 - vw / 2) * u, y - (b0 + th / 2 - 1 - vh / 2) * u, -.022); sheen.scale.set((r - l) * .995 * u, th * u, 1); }
 }
 const clearOf = (X, Y, a, b, u) => {                                     // at rest: beside the closed book, never under it
   const q = (2 * Math.tan(dcam.fov * PI / 360) * shots.front.pos.distanceTo(shots.front.target)) / ch, hx = (W / 2 + OV + .1) / q, cx = vw / 2, cy = vh / 2 + 8 - (vh - uh) / 2 - (0 - shots.front.target.y) / q, hy = (H / 2 + OV) * .9 / q, dx = hx + a + 8 - Math.abs(X - cx), dy = hy + b + 8 - Math.abs(Y - cy);
@@ -179,11 +179,12 @@ function shape(m, f, e, lift = 0) { surface(m.geometry.attributes.position.array
 function paint(m, t) { if (m.material.map !== t) { if (!t || !m.material.map) m.material.needsUpdate = true; m.material.map = t; } }
 
 // The stack of leaves under each side: head, tail and fore edge with fine paper lines.
-const lines = (() => {                                                   // many leaves, no two alike, darker where they meet the board
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#f6ecd6'; x.fillRect(0, 0, 1024, 256); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let y = 4; y < 256; y += 19 + r() * 15) { const k = .5 + r() * .4; x.fillStyle = `rgba(92,62,32,${k})`; x.fillRect(0, y, 1024, 6 + r() * 5); x.fillStyle = 'rgba(255,252,242,.8)'; x.fillRect(0, y + 12, 1024, 4); for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(70,44,20,${.15 + r() * .3})`; x.fillRect(r() * 1024, y, 60 + r() * 260, 7); } }
-  const g = x.createLinearGradient(0, 0, 0, 256); [[0, 'rgba(60,34,12,0)'], [.45, 'rgba(60,34,12,.08)'], [.8, 'rgba(60,34,12,.3)'], [1, 'rgba(40,20,6,.72)']].forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(0, 0, 1024, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 16; return t;
+const leaves = (h, top, low) => {                                       // cream paper, seen from the edge
+  const c = document.createElement('canvas'); c.width = 1024; c.height = h; const x = c.getContext('2d'); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; x.fillStyle = '#e9dabb'; x.fillRect(0, 0, 1024, h);
+  for (let y = 0, n = 0; y < h; n++) { const t = 1.6 + r() * 1.8, a = r(); x.fillStyle = a < .42 ? `rgba(104,72,38,${.16 + r() * .34})` : `rgba(255,248,228,${.15 + r() * .5})`; x.fillRect(0, y, 1024, t); if (n % 16 === 15) { x.fillStyle = `rgba(64,40,18,${.3 + r() * .3})`; x.fillRect(0, y, 1024, 1.8); } for (let i = 0; i < 3; i++) { x.fillStyle = r() < .5 ? `rgba(78,50,24,${r() * .3})` : `rgba(255,250,236,${r() * .4})`; x.fillRect(r() * 1100 - 80, y, 30 + r() * 320, t); } y += t; }
+  const g = x.createLinearGradient(0, 0, 0, h); [[0, `rgba(38,20,8,${top})`], [.14, `rgba(38,20,8,${top * .7})`], [.4, `rgba(48,27,12,${top * .26})`], [.6, 'rgba(48,27,12,.06)'], [.86, `rgba(44,24,10,${low * .4})`], [1, `rgba(30,15,6,${low})`]].forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(0, 0, 1024, h); return [c, x]; };
+const lines = (() => {                                                   // the open book: light from above, darker toward the board
+  const [c] = leaves(256, .1, .74), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 16; return t;
 })();
 function stack() {
   const g = new THREE.BufferGeometry(), n = (NX + 1) * 4 + 4, uv = new Float32Array(n * 2), ix = [];
@@ -221,14 +222,15 @@ const JK = .014, FLAP = 3.6;                                             // the 
 function makeCase(art) {
   const inner = cloth(BOOK.endpaper), edge = cloth(BOOK.cloth), len = W + OV + C, tall = H + 2 * OV; hinge = cloth(BOOK.cloth);
   const paperOf = (map, color = 0xffffff) => new THREE.MeshPhongMaterial({ map, color, specular: 0x080808, shininess: 30 });
-  const flap = Object.assign(paperOf(null, BOOK.flap || '#6a4c37'), { polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }), cut = paperOf(null, SC ? 0x8d7f70 : 0xf4eee2);
+  const flap = Object.assign(paperOf(null, BOOK.flap || '#6a4c37'), { polygonOffset: true, polygonOffsetFactor: 4, polygonOffsetUnits: 8 }), cut = paperOf(null, SC ? new THREE.Color(BOOK.cloth).multiplyScalar(1.7) : 0xf4eee2);
+  const turned = (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); [[0, '#4c4c4c'], [.16, '#b9b9b9'], [.36, '#fff'], [.6, '#d2d2d2'], [.84, '#808080'], [1, '#2c2c2c']].forEach(s => g.addColorStop(...s)); x.fillStyle = g; x.fillRect(0, 0, 8, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = cloth(new THREE.Color(BOOK.cloth).multiplyScalar(1.5)); m.map = t; return m; })();
   const piece = (to, w, d, x, z, faces) => {                             // a piece of the jacket lying on a board
     const g = new THREE.BoxGeometry(w, tall - .012, d); g.translate(x, 0, z);
     const m = new THREE.Mesh(g, faces); m.castShadow = m.receiveShadow = true; to.add(m); return g;
   };
   const board = (i, tex) => {                                            // a cloth board, the jacket on its outer side, round the fore edge and folded in
     const g = new THREE.BoxGeometry(len, tall, C); g.translate(len / 2 - C / 2, 0, 0); const out = i === 4 ? 1 : -1, x1 = len - C / 2;
-    const m = new THREE.Mesh(g, [edge, hinge, edge, edge, i === 4 ? edge : inner, i === 5 ? edge : inner]);
+    const m = new THREE.Mesh(g, [edge, hinge, SC ? turned : edge, SC ? turned : edge, i === 4 ? edge : inner, i === 5 ? edge : inner]);
     m.castShadow = m.receiveShadow = true; book.add(m);
     const pict = paperOf(tex), side = [cut, cut, cut, cut, cut, cut]; side[i] = pict;
     setUV(piece(m, len + 2 * JK, JK, len / 2 - C / 2, out * (C + JK) / 2, side), i, .01);
@@ -236,15 +238,13 @@ function makeCase(art) {
     piece(m, FLAP, JK, x1 - FLAP / 2, -out * (C + JK) / 2, [flap, flap, cut, cut, flap, flap]); flaps.push(m.children[m.children.length - 1]);
     return m;
   };
-  frontB = board(4, art[0]); backB = board(5, art[1]); if (SC) { frontB.add(groove(1)); backB.add(groove(-1)); }
+  frontB = board(4, art[0]); backB = board(5, art[1]); if (SC) { frontB.add(groove(1), lit(1, len)); backB.add(groove(-1), lit(-1, len)); frontB.add(frontB.ring = ring(-1, len)); backB.add(backB.ring = ring(1, len)); }
   const g = new THREE.BoxGeometry(S - C, tall, C); g.translate(S / 2, 0, 0);
   spineB = new THREE.Mesh(g, [hinge, hinge, edge, edge, edge, inner]); spineB.castShadow = spineB.receiveShadow = true; book.add(spineB);
   setUV(piece(spineB, S + C + 2 * JK, JK, S / 2, (C + JK) / 2, [cut, cut, cut, cut, paperOf(art[2]), cut]), 4, 0);
 }
 const block = (() => {                                                   // the pages of the closed book, seen from the front
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#fbf4e4'; x.fillRect(0, 0, 1024, 128);
-  for (let i = 0; i < 128; i += 7) { x.fillStyle = `rgba(110,84,54,${.3 + (i * 37 % 11) / 40})`; x.fillRect(0, i, 1024, 3); }
-  const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(50,28,12,.62)'); g.addColorStop(.3, 'rgba(50,28,12,.1)'); g.addColorStop(.85, 'rgba(50,28,12,0)'); g.addColorStop(1, 'rgba(50,28,12,.3)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 128);
+  const [c, x] = leaves(256, .86, .5), g = x.createLinearGradient(0, 0, 1024, 0); [[0, 'rgba(34,18,8,.62)'], [.035, 'rgba(34,18,8,.16)'], [.1, 'rgba(34,18,8,0)'], [.3, 'rgba(255,240,205,.1)'], [.62, 'rgba(34,18,8,.05)'], [1, 'rgba(34,18,8,.34)']].forEach(s => g.addColorStop(...s)); x.fillStyle = g; x.fillRect(0, 0, 1024, 256);   // the cover's shadow on top, the light from the left
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const m = new THREE.Mesh(new THREE.BoxGeometry(W, H, S - C - .01), new THREE.MeshBasicMaterial({ map: t })); m.castShadow = true; m.visible = false; if (SC) book.add(m); return m;
 })();
@@ -253,8 +253,28 @@ const groove = side => {                                                 // the 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(.46, H + 2 * OV - .02), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   m.position.set(.5, 0, side * (C / 2 + JK + .004)); if (side < 0) m.rotation.x = PI; return m;
 };
+const lit = (side, len) => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 592; const x = c.getContext('2d'), U = 1024, V = 592, fill = (g, s) => { s.forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(0, 0, U, V); };
+  const A = side > 0 ? 0 : U, B = U - A;
+  fill(x.createRadialGradient(mix(A, B, .2), V * .1, 0, mix(A, B, .2), V * .1, U * .62), [[0, 'rgba(255,226,186,.15)'], [.45, 'rgba(255,220,176,.055)'], [1, 'rgba(255,220,176,0)']]);
+  fill(x.createLinearGradient(mix(A, B, .25), 0, mix(A, B, 1), V), [[0, 'rgba(8,2,0,0)'], [.45, 'rgba(8,2,0,.05)'], [1, 'rgba(8,2,0,.36)']]);
+  const e = 15, strip = (x0, y0, x1, y1, s) => { const g = x.createLinearGradient(x0, y0, x1, y1); s.forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0) || U, Math.abs(y1 - y0) || V); };
+  const hi = [[0, 'rgba(255,232,200,.16)'], [.3, 'rgba(255,232,200,.3)'], [1, 'rgba(255,232,200,0)']], lo = [[0, 'rgba(0,0,0,.5)'], [.3, 'rgba(0,0,0,.22)'], [1, 'rgba(0,0,0,0)']];
+  strip(0, 0, 0, e, hi); strip(0, V, 0, V - e, lo); strip(B, 0, B + (A < B ? -e : e), 0, lo);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(len + 2 * JK, H + 2 * OV - .012), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));
+  m.position.set(len / 2 - C / 2, 0, side * (C / 2 + JK + .003)); if (side < 0) m.rotation.y = PI; return m;
+};
+const ring = (side, len) => {
+  const c = document.createElement('canvas'), tall = H + 2 * OV, k = 512 / len; c.width = 512; c.height = Math.round(tall * k); const x = c.getContext('2d'), a = .06 * k, x0 = (C / 2) * k, w = (W + .02) * k; x.shadowColor = '#000'; for (const [b, q, d] of [[.17, .75, .05], [.06, .85, .01]]) { x.shadowBlur = b * k * 1.3; x.shadowOffsetX = 2000; x.shadowOffsetY = d * k; x.globalAlpha = q; x.fillRect(x0 - 2000, OV * k, w, H * k); } x.globalAlpha = 1; x.shadowColor = 'transparent'; x.clearRect(0, OV * k + a, x0 + w - a, H * k - 2 * a); x.clearRect(0, 0, x0 + .05 * k, c.height);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, tall), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 })); m.position.set(len / 2 - C / 2, 0, side * (C / 2 + .004)); if (side < 0) { m.rotation.y = PI; const u = m.geometry.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, 1 - u.getX(i)); } return m;
+};
+const lies = (() => {                                                    // the closed book lies on the wood: dark where they touch, then a long soft shadow away from the light
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const x = c.getContext('2d'); x.shadowColor = '#000'; x.fillStyle = '#000'; const w = 704, h = 704 * (H + 2 * OV) / (W + 2 * OV); for (const [b, k, dx, dy] of [[88, .5, 34, 46], [40, .42, 20, 26], [14, .8, 7, 9], [5, .9, 2, 3]]) { x.shadowBlur = b; x.globalAlpha = k; x.shadowOffsetX = 2000 + dx; x.shadowOffsetY = dy; x.fillRect(160 - 2000, (640 - h) / 2, w, h); }
+  const k = (W + 2 * OV) / 704, m = new THREE.Mesh(new THREE.PlaneGeometry(1024 * k, 640 * k), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.position.z = .004; m.renderOrder = -2; if (SC) scene.add(m); return m;
+})();
 const under = (() => {                                                   // the soft shadow of the open book
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const x = c.getContext('2d'); x.shadowColor = '#000'; x.shadowOffsetX = 2000; x.fillStyle = '#000'; for (const [b, k] of [[46, .7], [16, .8]]) { x.shadowBlur = b; x.globalAlpha = k; x.fillRect(70 - 2000, 70, 884, 260); }
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const x = c.getContext('2d'); x.shadowColor = '#000'; x.shadowOffsetX = 2000; x.fillStyle = '#000'; for (const [b, k] of [[46, .75], [20, .8], [7, .95]]) { x.shadowBlur = b; x.globalAlpha = k; x.fillRect(70 - 2000, 70, 884, 260); }
   const m = new THREE.Mesh(new THREE.PlaneGeometry((2 * W + 2 * OV) * 1024 / 884, (H + 2 * OV) * 400 / 260), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.position.set(.35, -.5, .004); m.visible = false; m.renderOrder = -2; if (SC) scene.add(m); return m;
 })();
 // a: front cover opened 0..1.  z: back cover closed over the book 0..1.
@@ -585,6 +605,7 @@ function pose() {
   seam.position.set(gutterX(f), 0, gutterZ(f) - .04); thread.position.set(gutterX(f), 0, gutterZ(f) + .012); thread.visible = left.visible && right.visible;
   poseCase(open, shut, f); if (open < .004 || shut > .996) for (const m of [left, right, stackL, stackR]) m.visible = false;   // a closed cover hides the pages; their fine edges would shine through
   block.visible = !!SC && (open < .004 || shut > .996); block.position.set(shut > .996 ? -S - W / 2 - C / 2 : W / 2 + .02, 0, C + (S - C) / 2);
+  if (frontB?.ring) { frontB.ring.visible = left.visible && open > .999 && !shut; backB.ring.visible = !shut && (right.visible || block.visible); }
   const o = turn ? smooth(open) : open > .5 ? 1 : 0, z = smooth(shut);
   if (SC) aside(clamp(open * 1.5) * (1 - z));
   book.position.z = JK + .004;
@@ -692,7 +713,7 @@ function look({ o, z, fold }) {
   pos.copy(lean(shots.front)).lerp(shots.spread.pos, o).lerp(lean(shots.back), z).lerp(page.pos, k);
   tg.copy(shots.front.target).lerp(shots.spread.target, o).lerp(shots.back.target, z).lerp(page.target, k);
   pos.sub(tg).multiplyScalar((1 + (SC ? 0 : .03) * up) / zoom); tg.x += panX + fold * o * (1 - z); tg.y += panY;   // the fold stays in the middle
-  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld(); if (SC) { garnish(); const s = smooth(clamp(o * 2 - 1)) * (1 - z); under.visible = s > .01; under.material.opacity = s * .8; if (BAN) { v3.set(0, H / 2, C + T).project(cam); const q = $('band'), a = clamp(((1 - v3.y) / 2 * vh - BAN * .8) / (BAN * .2) + 1) * clamp(1 - (zoom - 1) * 6); q.style.opacity = a * .999; q.style.visibility = a ? '' : 'hidden'; q.classList.toggle('shut', INPAGE && o < .5); } }
+  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld(); if (SC) { garnish(); const s = smooth(clamp(o * 2 - 1)) * (1 - z); under.visible = s > .01; under.material.opacity = s * .9; { const q = clamp(1 - o * 2.4) + clamp(z * 2.4 - 1.4); lies.visible = q > .01; lies.material.opacity = clamp(q) * .95; } if (BAN) { v3.set(0, H / 2, C + T).project(cam); const q = $('band'), a = clamp(((1 - v3.y) / 2 * vh - BAN * .8) / (BAN * .2) + 1) * clamp(1 - (zoom - 1) * 6); q.style.opacity = a * .999; q.style.visibility = a ? '' : 'hidden'; q.classList.toggle('shut', INPAGE && o < .5); } }
 }
 
 const goal2 = () => (SC ? goal() + zoom.toFixed(2) + (brass.next?.visible || '') + (brass.open?.visible || '') : '');
