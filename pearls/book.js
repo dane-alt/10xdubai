@@ -16,7 +16,7 @@ const P = SPLIT ? [null, ...BOOK.pages.flatMap(p => [p, p])] : BOOK.pages;
 const N = Math.ceil(P.length / 2), LAST = N + 2;                         // leaves, last place
 const K = SPLIT || !BOOK.versions ? 1 : 3;                                // books on the table. book.json versions: { 52: [B, C] } are other pictures for page 52, seen beside the one in pages, which is A
 const SC = K === 1 && !SPLIT && BOOK.scene || null;                         // the book lies on a desk. book.json scene: see the desk below
-const T = .71, S = T + C + .03, OFF = S + C, GX = .04; // block thickness, spine, spine offset, gap at the hinge. Closed, the book is 1 inch thick: S + C
+const T = 1.08, S = T + C + .03, OFF = S + C, GX = .04; // block thickness, spine, spine offset, gap at the hinge. Closed, the book is 1 inch thick: S + C
 
 // ---------- scene
 const canvas = $('c'), INPAGE = new URLSearchParams(location.search).get('in') === 'page', BAR = 62;   // ?in=page: the book stands in a frame on a web page. BAR: the row of controls under the book
@@ -41,15 +41,22 @@ const things = [], garden = []; let wood = null, apart = 0;
 function garnish() {                                                     // lays the desk picture over the whole window, whatever the eye of the desk does
   if (!wood) return; const u = 2 * Math.tan(dcam.fov * PI / 360) * dcam.position.distanceTo(deskAt) / ch, x = deskAt.x, y = deskAt.y - (vh / 2 + 8 - ch / 2) * u, r = wood.userData.r, w = Math.max(vw, vh / r) * 1.012, h = w * r, spare = (h - vh) / 2;
   wood.position.set(x, y, -.03); wood.scale.set(w * u, h * u, 1);
-  for (const m of garden) { const g = m.userData, [l, t, gw, gh] = g.at, dx = mix(g.rest[0], g.open[0], apart), dy = mix(g.rest[1], g.open[1], apart), px = (l + gw / 2 + dx - .5) * w, py = (t + gh / 2 + dy - .5) * h + (t < .2 ? 1 : -1) * spare * .55; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * w * u, gh * h * u, 1); }
+  const upright1 = vh > vw, edge = (yy, zz) => { v3.set(0, yy, zz).project(cam); return (1 - v3.y) / 2 * vh; }, top = Math.min(edge(H / 2 + OV, C + T), edge(H / 2 + OV, 0)), low = Math.max(edge(-H / 2 - OV, 0), edge(-H / 2 - OV, C + T)) + 14;
+  for (const m of garden) { const g = m.userData, [fx, fy] = upright1 && g.up || g.rest, s = upright1 && g.up ? g.up2 : g, fit = s.whole ? mix(1, clamp(((s.side === 'up' ? top : vh - low) - 22) / (g.size[0] * Math.min(w, vw * 1.55, vh * 2.3) * .86), .72, 1), apart) : 1, gw = fit * g.size[0] * Math.min(w, vw * 1.55, vh * 2.3), gh = gw * g.size[1], gap = (s.gap || 0) * (upright1 ? vw : vw) + vw * .006, [X, Y] = clearOf(fx * vw, fy * vh, gw * (.5 - m.userData.air), gh * (.5 - m.userData.air), u);
+    const rr = gh * .43 + 8;
+    const room = s.whole && vh < 480 && s.side === 'down' ? 0 : s.whole ? clamp(((s.side === 'up' ? top : vh - low) + 10 - 2 * rr) / (gh * .12) + 1) : 1;
+    const q = lifted.r, over = q && lifted.k > 0 && X + gw / 2 > q[0] && (apart > .5 ? s.open * vw : X) - gw / 2 < q[0] + q[2]; let Y1 = s.whole ? clamp(Y, rr, vh - rr) : Y, ox = s.open * vw; let oy = s.side === 'up' ? Math.min(Y, top - gap - gh / 2) : s.side === 'down' ? Math.max(Y, low + gap + gh / 2) + (vh < 480 ? gh : 0) : Y; if (s.whole) { oy = s.side === 'up' ? clamp(top - gap - rr, rr, Math.max(rr, Y)) : Math.max(Math.min(vh - rr, Math.max(Y, low + rr)), rr); ox = mix(X < vw / 2 ? -gw * .6 : vw + gw * .6, ox, smooth(room)); if (over) ox = mix(ox, X < vw / 2 ? -gw * .6 : vw + gw * .6, smooth(lifted.k)); } else if (over) oy = mix(oy, s.side === 'up' ? Math.min(oy, q[1] - 5 - gh / 2) : Math.max(oy, q[1] + q[3] + 8 + gh / 2), smooth(lifted.k)); const px = mix(X, ox, apart) - vw / 2, py = mix(Y1, oy, apart) - vh / 2; m.visible = py - gh / 2 < vh / 2 && py + gh / 2 > -vh / 2; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * u, gh * u, 1); }
 }
+const clearOf = (X, Y, a, b, u) => {                                     // at rest: beside the closed book, never under it
+  const q = (2 * Math.tan(dcam.fov * PI / 360) * shots.front.pos.distanceTo(shots.front.target)) / ch, hx = (W / 2 + OV + .1) / q, cx = vw / 2, cy = vh / 2 + 8 - (vh - uh) / 2 - (0 - shots.front.target.y) / q, hy = (H / 2 + OV) * .9 / q, dx = hx + a + 8 - Math.abs(X - cx), dy = hy + b + 8 - Math.abs(Y - cy);
+  return dx <= 0 || dy <= 0 ? [X, Y] : dx < dy ? [X + (X < cx ? -dx : dx), Y] : [X, Y + (Y < cy ? -dy : dy)]; };
 const deskAt = new THREE.Vector3();
 async function furnish() {
   const load = async src => { const t = new THREE.Texture(await createImageBitmap(await (await fetch(src)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; };
   const tallNow = innerWidth < innerHeight * .85, small = tallNow && (innerWidth < 700 || !!SC.desk.tablet), own = t => (small && t.phone ? { ...t, ...t.phone, ...(innerWidth >= 700 && t.tablet) } : t); if (SC.sun) sun.position.set(...SC.sun);
   const d = own(SC.desk), list = (SC.things || []).map(own), all = await Promise.allSettled([load(d.src), ...list.map(t => load(t.src))]), tex = all.map(a => a.value);
   if (tex[0]) { wood = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex[0], depthWrite: false })); wood.userData = { r: tex[0].image.height / tex[0].image.width }; deskS.add(wood); }
-  if (!d.still) (await Promise.allSettled((d.groups || []).map(g => load(g.src)))).forEach((r, n) => { if (!r.value) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: r.value, transparent: true, depthWrite: false })); m.renderOrder = n + 1; deskS.add(m); m.userData = d.groups[n]; garden.push(m); });
+  if (!d.still) (await Promise.allSettled((d.groups || []).map(g => load(g.src)))).forEach((r, n) => { if (!r.value) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: r.value, transparent: true, depthWrite: false })); m.renderOrder = n + 1; deskS.add(m); m.userData = { air: .07, ...d.groups[n] }; const up2 = !small && d.tall?.find(q => q.n === d.groups[n].n); if (up2) Object.assign(m.userData, { up: up2.rest, up2 }); garden.push(m); });
   if (SC.arrows) await gold();
   list.forEach((t, i) => { const x = tex[i + 1]; if (!x) return; const g = new THREE.PlaneGeometry(t.w, t.w * x.image.height / x.image.width);
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: x, transparent: true, alphaTest: .35, side: THREE.DoubleSide })); m.castShadow = t.shadow !== false; scene.add(m); things.push({ ...t, m }); });
@@ -113,7 +120,7 @@ function tidy(keep) {
 // ---------- the shape of an open book
 // Distance from the gutter for each column of the mesh, closer together near the gutter.
 const D = Array.from({ length: NX + 1 }, (_, i) => W * (i / NX) ** 1.7);
-const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), gutterZ = f => C + T * Math.max(f, 1 - f);   // both open pages lie flat at this one height
+const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), gutterZ = f => C + T * Math.max(f, 1 - f, .74);   // both open pages lie flat at this one height
 const slope = () => 0;                                                   // no rise and no dip at the fold
 // One page surface. e is how far it has turned: 0 lies on the right, 1 lies on the left.
 function surface(pos, f, e, lift) {
@@ -163,21 +170,22 @@ function shape(m, f, e, lift = 0) { surface(m.geometry.attributes.position.array
 function paint(m, t) { if (m.material.map !== t) { if (!t || !m.material.map) m.material.needsUpdate = true; m.material.map = t; } }
 
 // The stack of leaves under each side: head, tail and fore edge with fine paper lines.
-const lines = (() => {
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d');
-  for (let i = 0; i < 256; i++) { const s = i % 4 < 1 ? 188 : 232 + (i * 37 % 14); x.fillStyle = `rgb(${s},${s - 4},${s - 11})`; x.fillRect(0, i, 4, 1); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+const lines = (() => {                                                   // many leaves, no two alike, darker where they meet the board
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#f6ecd6'; x.fillRect(0, 0, 1024, 256); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
+  for (let y = 4; y < 256; y += 19 + r() * 15) { const k = .5 + r() * .4; x.fillStyle = `rgba(92,62,32,${k})`; x.fillRect(0, y, 1024, 6 + r() * 5); x.fillStyle = 'rgba(255,252,242,.8)'; x.fillRect(0, y + 12, 1024, 4); for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(70,44,20,${.15 + r() * .3})`; x.fillRect(r() * 1024, y, 60 + r() * 260, 7); } }
+  const g = x.createLinearGradient(0, 0, 0, 256); [[0, 'rgba(60,34,12,0)'], [.45, 'rgba(60,34,12,.08)'], [.8, 'rgba(60,34,12,.3)'], [1, 'rgba(40,20,6,.72)']].forEach(q => g.addColorStop(...q)); x.fillStyle = g; x.fillRect(0, 0, 1024, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 16; return t;
 })();
 function stack() {
   const g = new THREE.BufferGeometry(), n = (NX + 1) * 4 + 4, uv = new Float32Array(n * 2), ix = [];
   for (let e = 0; e < 2; e++) for (let i = 0; i <= NX; i++) {
-    const a = e * (NX + 1) * 2 + i * 2; uv.set([D[i], 1, D[i], 0], a * 2);
+    const a = e * (NX + 1) * 2 + i * 2; uv.set([D[i] / 7, 1, D[i] / 7, 0], a * 2);
     if (i < NX) ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
   }
-  const q = (NX + 1) * 4; uv.set([0, 1, 0, 0, 8, 1, 8, 0], q * 2); ix.push(q, q + 1, q + 2, q + 2, q + 1, q + 3);
+  const q = (NX + 1) * 4; uv.set([0, 1, 0, 0, 1.2, 1, 1.2, 0], q * 2); ix.push(q, q + 1, q + 2, q + 2, q + 1, q + 3);
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: lines, color: 0xeadfcb, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: lines, color: 0xf4ead8, side: THREE.DoubleSide }));
   m.castShadow = m.receiveShadow = true; m.frustumCulled = false; book.add(m); return m;
 }
 const stackR = stack(), stackL = stack();
@@ -236,17 +244,22 @@ const groove = side => {                                                 // the 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(.46, H + 2 * OV - .02), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   m.position.set(.5, 0, side * (C / 2 + JK + .004)); if (side < 0) m.rotation.x = PI; return m;
 };
+const under = (() => {                                                   // the soft shadow of the open book
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const x = c.getContext('2d'); x.shadowColor = '#000'; x.shadowOffsetX = 2000; x.fillStyle = '#000'; for (const [b, k] of [[46, .7], [16, .8]]) { x.shadowBlur = b; x.globalAlpha = k; x.fillRect(70 - 2000, 70, 884, 260); }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry((2 * W + 2 * OV) * 1024 / 884, (H + 2 * OV) * 400 / 260), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.position.set(.35, -.5, .004); m.visible = false; m.renderOrder = -2; if (SC) scene.add(m); return m;
+})();
 // a: front cover opened 0..1.  z: back cover closed over the book 0..1.
-function poseCase(a, z) {
+function poseCase(a, z, f = 0) {
   hinge.visible = a < 1 || z > 0;                                        // hidden under the pages, and thin enough to show through
   const put = (m, x, zz, r) => { m.position.set(x, 0, zz); m.rotation.y = -r; };
+  spineB.visible = true;
   if (z > 0) {
     const r = PI / 2 * smooth(z / .65), bx = -C / 2 - S, ax = bx + S * Math.cos(r), az = C / 2 + S * Math.sin(r);
-    put(frontB, bx, C / 2, PI); put(spineB, ax, az, PI + r); put(backB, ax, az, PI * smooth(z));
+    put(frontB, bx, C / 2, PI); put(spineB, ax, az, PI + r); const k = SC ? 1 - smooth(z / .35) : 0; spineB.visible = k < .95; put(backB, mix(ax, gutterX(1) - GX, k), az, PI * smooth(z));
   } else {
     const r = PI / 2 + PI / 2 * smooth((a - .35) / .65);
     put(backB, -C / 2, C / 2, 0); put(spineB, -C / 2, C / 2, r);
-    put(frontB, -C / 2 + S * Math.cos(r), C / 2 + S * Math.sin(r), PI * smooth(a));
+    const k = SC ? smooth((a - .45) / .55) : 0; if (k > .8) spineB.visible = false; backB.position.x = mix(-C / 2, gutterX(f) - GX, k); put(frontB, mix(-C / 2 + S * Math.cos(r), gutterX(f) + GX, k), C / 2 + S * Math.sin(r), PI * smooth(a));
   }
 }
 
@@ -360,10 +373,10 @@ function rate() {                                                        // its 
 }
 const lifted = { i: null, el: null, timer: 0 };                            // hover: the idea under the mouse comes closer
 const settling = () => { const t0 = performance.now(), f = () => { sayIcon(); self.wordsMove?.(); if (performance.now() - t0 < 460) requestAnimationFrame(f); }; requestAnimationFrame(f); };   // the speaker travels with the page
-function drop() { clearTimeout(lifted.timer); lifted.want = null; const el = lifted.el; if (!lifted.i) return; const i0 = lifted.i; lifted.i = null; lifted.old = i0; lifted.gone = performance.now(); el.classList.remove('up'); el.style.transform = lifted.rest; settling(); }
+function drop() { clearTimeout(lifted.timer); lifted.want = null; const el = lifted.el; if (!lifted.i) return; const i0 = lifted.i; lifted.i = null; draw(); lifted.old = i0; lifted.gone = performance.now(); el.classList.remove('up'); el.style.transform = lifted.rest; settling(); }
 function liftTick() { const i = lifted.i, t = lifted.el?.querySelector('i'); if (!i || !t) return; const m = votes.marks().find(x => x.i.id === i.id); t.hidden = !i.check || !m; if (m) t.toggleAttribute('data-on', m.on); }
 function raise(i) {
-  if (self.askHolds?.() || !shots || turn || cur !== want || near || zoom > 1.05) return; const [l, t, w, h] = i.at, a = onPage(i, l, t), b = onPage(i, l + w, t + h), w0 = b[0] - a[0], h0 = b[1] - a[1], s = Math.min(vw < 1000 ? 2.2 : SC.hover, (vw - 24) / w0, (uh - 16) / h0); if (s < 1.05) return;
+  if (self.askHolds?.() || !shots || turn || cur !== want || near || zoom > 1.05) return; const [l, t, w, h] = i.at, a = onPage(i, l, t), b = onPage(i, l + w, t + h), w0 = b[0] - a[0], flat = b[1] - a[1], h0 = w0 * h * H / (w * W), s = Math.min(vw < 1000 ? 2.2 : SC.hover, (vw - 24) / w0, (uh - 16) / h0); if (s < 1.05) return;
   let el = lifted.el; if (!el) { el = lifted.el = document.createElement('div'); el.id = 'lift'; el.innerHTML = '<b></b><i><svg viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg></i>'; document.body.insertBefore(el, document.getElementById('words'));
     el.onclick = e => { const i = lifted.i, touch = e.pointerType !== 'mouse'; if (!i || performance.now() - lifted.t < 450) return; if (!i.id) { const r = el.getBoundingClientRect(), q = onPage(i, i.at[0] + (e.clientX - r.left) / r.width * i.at[2], i.at[1] + (e.clientY - r.top) / r.height * i.at[3]); return press({ clientX: q[0], clientY: q[1] }, i.page); } const r = el.getBoundingClientRect(), x = i.at[0] + (e.clientX - r.left) / r.width * i.at[2], y = i.at[1] + (e.clientY - r.top) / r.height * i.at[3], [cl, ct, cw_, ch_] = i.check; if (votes.can() && x > cl - .012 && x < cl + cw_ + .13 && y > ct - .02 && y < ct + ch_ + .02) { votes.tick(i.id); liftTick(); } else { const q = onPage(i, x, y); press({ clientX: q[0], clientY: q[1] }, i.page); } };
     el.onpointerleave = e => { if (e.pointerType === 'mouse' && !e.buttons && !self.askHolds?.() && !e.relatedTarget?.closest?.('#words')) drop(); }; addEventListener('wheel', drop, { passive: true }); addEventListener('keydown', drop); addEventListener('blur', drop); }
@@ -371,7 +384,7 @@ function raise(i) {
   Object.assign(el.style, { transition: 'none', visibility: '', left: out + 'px', top: top + 'px', width: W1 + 'px', height: H1 + 'px' });
   const g = el.firstChild.style; g.backgroundImage = `url("${BOOK.pages[i.page - 1]}")`; g.backgroundSize = `${W1 / w}px ${H1 / h}px`; g.backgroundPosition = `${-l * W1 / w}px ${-t * H1 / h}px`;
   const k = el.querySelector('i'); if (i.check) { const [x, y, cw_, ch_] = i.check; k.style.cssText = `left:${(x - l) / w * 100}%;top:${(y - t) / h * 100}%;width:${cw_ / w * 100}%;height:${ch_ / h * 100}%`; } k.hidden = !i.check;
-  lifted.rest = `translate(${(a[0] + b[0]) / 2 - out - W1 / 2}px, ${(a[1] + b[1]) / 2 - top - H1 / 2}px) scale(${1 / s})`; el.style.transform = lifted.rest; el.offsetWidth; el.style.transition = ''; lifted.i = i; lifted.t = performance.now(); el.classList.add('up'); el.style.transform = 'none'; liftTick(); settling();
+  lifted.rest = `translate(${(a[0] + b[0]) / 2 - out - W1 / 2}px, ${(a[1] + b[1]) / 2 - top - H1 / 2}px) scale(${1 / s}, ${flat / H1})`; el.style.transform = lifted.rest; el.offsetWidth; el.style.transition = ''; lifted.i = i; lifted.r = [out, top, W1, H1]; draw(); lifted.t = performance.now(); el.classList.add('up'); el.style.transform = 'none'; liftTick(); settling();
 }
 const onCard = (d, u, v) => { const i = lifted.i || performance.now() - (lifted.gone || -1e4) < 390 && lifted.old; if (!i || i.page !== d.page || turn || near) return onPage(d, u, v); const q = lifted.el.getBoundingClientRect(); return [q.left + (u - i.at[0]) / i.at[2] * q.width, q.top + (v - i.at[1]) / i.at[3] * q.height]; };
 const riseAt = (e, tap) => { if (!SC?.hover || near || (!tap && e.pointerType !== 'mouse') || turn || cur !== want || cur < 1 || cur >= LAST) return null; const n = nums(cur); return [...(BOOK.ideas || []), ...(SC.rise || [])].find(i => n.includes(i.page) && within(i, e)); };
@@ -560,7 +573,7 @@ function pose() {
     f.over.visible = f.mesh.visible && !!f.fading;
   }
   seam.position.set(gutterX(f), 0, gutterZ(f) - .04); thread.position.set(gutterX(f), 0, gutterZ(f) + .012); thread.visible = left.visible && right.visible;
-  poseCase(open, shut); if (open < .004 || shut > .996) for (const m of [left, right, stackL, stackR]) m.visible = false;   // a closed cover hides the pages; their fine edges would shine through
+  poseCase(open, shut, f); if (open < .004 || shut > .996) for (const m of [left, right, stackL, stackR]) m.visible = false;   // a closed cover hides the pages; their fine edges would shine through
   block.visible = !!SC && (open < .004 || shut > .996); block.position.set(shut > .996 ? -S - W / 2 - C / 2 : W / 2 + .02, 0, C + (S - C) / 2);
   const o = turn ? smooth(open) : open > .5 ? 1 : 0, z = smooth(shut);
   if (SC) aside(clamp(open * 1.5) * (1 - z));
@@ -585,12 +598,13 @@ function aim(x0, x1, tilt, yaw, tight, high = H / 2 + OV) {                     
   return { target, pos: target.clone().addScaledVector(dir, hi) };
 }
 let pressed = false, shots, nearK = near ? 1 : 0;
+const lowered = s => { const d = vh > vw ? 0 : .4; s.pos.y += d; s.target.y += d; return s; };   // room above for a whole candle
 function plan() {
   vw = innerWidth; vh = innerHeight; uh = vh - BAR; cw = vw; ch = uh; if (K > 1) sized();
   sharp(rough);
   cam.aspect = cw / ch; cam.clearViewOffset(); cam.updateProjectionMatrix();
   const m = K > 1 ? 12 : Math.min(26, vw * .025), e = W + OV + .1;
-  shots = { front: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), back: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), spread: K > 1 ? aim(-W - .2, W + .2, 1.55, 0, 0) : aim(-e, e, 1.55, 0, m * .6), left: aim(-W - .25, .15, PI / 2 - .001, 0, m / 2), right: aim(-.15, W + .25, PI / 2 - .001, 0, m / 2) };
+  shots = { front: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), back: aim(-W / 2 - .4, W / 2 + .4, 1.46, 0, K > 1 ? m : m * 2), spread: K > 1 ? aim(-W - .2, W + .2, 1.55, 0, 0) : SC && SC.tilt ? lowered(aim(-W - OV - .04, W + OV + .04, PI / 2 - SC.tilt, 0, 0)) : aim(-e, e, 1.55, 0, m * .6), flat: aim(-e, e, 1.55, 0, m * .6), left: aim(-W - .25, .15, PI / 2 - .001, 0, m / 2), right: aim(-.15, W + .25, PI / 2 - .001, 0, m / 2) };
   if (SPLIT) shots.left = shots.right = aim(-W - .2, W + .2, PI / 2 - .001, 0, m / 2);
   if (SC) { near = upright() || pressed && !upright() && (!shots || cur > 0 && cur < LAST); const tall = vh > vw, side = SC.far ? (tall ? (near ? .7 : 1.9) : SC.far) : tall ? .9 : 5.5, f = aim(-W / 2 - side + (tall ? .3 : 0), W / 2 + side + (tall ? .3 : 0), SC.far ? PI / 2 - .001 : 1.5, 0, 0, tall ? 8 : SC.high || 7.3); const up = SC.far ? (tall ? -.6 : -.55) : tall ? 1.2 : .95; f.pos.y += up; f.target.y += up;
     if (INPAGE) { const y = 56 / uh * 12; f.pos.y += y; f.target.y += y; }   // room for the menu of the website
@@ -600,7 +614,7 @@ function plan() {
 // ---------- where the eye rests. Upright phone: one page at a time, then its text, then its picture. Tablets and computers: both pages, and after a moment a little closer to the text
 // The close views. Everything lies above the brass arrows. A wide window shows a whole page, or its text and picture side by side; an upright one shows text and picture one after the other
 function closeUps() {
-  const tan = Math.tan(cam.fov * PI / 360), tall = vh > vw, wide = !tall, desk = innerWidth < 700 && tall ? shots.front : shots.spread, d = desk.pos.z, half = tan * d, unit = 2 * half * (cw / ch) / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, drop = SC.brass ? clamp((half + low - (BAR + 8) * unit - w * .5) * .72, .45, 1.35) : .45;
+  const tan = Math.tan(cam.fov * PI / 360), tall = vh > vw, wide = !tall, desk = innerWidth < 700 && tall ? shots.front : shots.flat, d = desk.pos.z, half = tan * d, unit = 2 * half * (cw / ch) / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, drop = SC.brass ? clamp((half + low - (BAR + 8) * unit - w * .5) * .72, .45, 1.35) : .45;
   const top = uh / 2 - 8 - (low - drop - desk.pos.y) / unit, floor = clamp(top - 10, uh * .55, uh), ZP = C + T * .7;
   const fit = (x0, x1, y0, y1, [l, t, r, b]) => { const s = Math.min((r - l) / (x1 - x0), (b - t) / (y1 - y0)), dist = uh / (2 * s * tan), x = (x0 + x1) / 2 - ((l + r) / 2 - vw / 2) / s, y = (y0 + y1) / 2 + ((t + b) / 2 - uh / 2 + 8) / s; return { target: new THREE.Vector3(x, y, ZP), pos: new THREE.Vector3(x, y - dist * .001, ZP + dist) }; };
   const box = [10, 10, vw - 10, floor], all = [0, 0, vw, vh], page = side => fit(side ? .02 : -W - .02, side ? W + .02 : -.02, -H / 2, H / 2, wide ? all : box);
@@ -660,12 +674,12 @@ function look({ o, z, fold }) {
   const pos = new THREE.Vector3(), tg = new THREE.Vector3(), up = turn ? Math.sin(PI * clamp(turn.t)) : 0;
   const page = { pos: shots.left.pos.clone().lerp(shots.right.pos, sideK), target: shots.left.target.clone().lerp(shots.right.target, sideK) };
   if (SC) { const g = shots[goal()]; if (!eye.pos || nearK < .002 || calm) { eye.pos = g.pos.clone(); eye.target = g.target.clone(); } page.pos = eye.pos.clone(); page.target = eye.target.clone(); }
-  if (SC) { const pin = near && innerWidth < 700, a = shots.front, b = pin ? shots.front : shots.spread; dcam.position.copy(a.pos).lerp(b.pos, o).lerp(shots.back.pos, z); tg.copy(a.target).lerp(b.target, o).lerp(shots.back.target, z); dcam.lookAt(tg); dcam.updateMatrixWorld(); deskAt.copy(tg); apart = smooth(clamp(o * 1.35)) * (1 - z * .6); garnish(); }
+  if (SC) { const pin = near && innerWidth < 700, a = shots.front, b = pin ? shots.front : shots.flat; dcam.position.copy(a.pos).lerp(b.pos, o).lerp(shots.back.pos, z); tg.copy(a.target).lerp(b.target, o).lerp(shots.back.target, z); dcam.lookAt(tg); dcam.updateMatrixWorld(); deskAt.copy(tg); apart = smooth(clamp(o * 1.35)) * (1 - z * .95); }
   const k = smooth(nearK) * (1 - (SC ? .22 : .92) * smooth(up * 1.25)) * o * (1 - z);
   pos.copy(lean(shots.front)).lerp(shots.spread.pos, o).lerp(lean(shots.back), z).lerp(page.pos, k);
   tg.copy(shots.front.target).lerp(shots.spread.target, o).lerp(shots.back.target, z).lerp(page.target, k);
   pos.sub(tg).multiplyScalar((1 + (SC ? 0 : .03) * up) / zoom); tg.x += panX + fold * o * (1 - z); tg.y += panY;   // the fold stays in the middle
-  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld();
+  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld(); if (SC) { garnish(); const s = smooth(clamp(o * 2 - 1)) * (1 - z); under.visible = s > .01; under.material.opacity = s * .8; }
 }
 
 const goal2 = () => (SC ? goal() + zoom.toFixed(2) + (brass.next?.visible || '') + (brass.open?.visible || '') : '');
@@ -704,6 +718,7 @@ function frame(now) {
     f.k = glide(f.k, f.shown ? 1 : 0); if (f.g !== f.open) { f.g = calm ? f.open : clamp(f.g + (f.open ? dt : -dt) / 1.3); more = true; }
     if (!f.open && !f.g && f.closed && f.shown) { f.shown = false; more = true; }
   }
+  lifted.k = glide(lifted.k || 0, lifted.i ? 1 : 0);
   if (slide) { const k = 1 - Math.exp(-dt * 9); sx += (slide[0] - sx) * k; sy += (slide[1] - sy) * k; if (Math.hypot(slide[0] - sx, slide[1] - sy) < .6) { [sx, sy] = slide; slide = null; keepPlace(); } more = true; }
   if (push && !grab) { sx -= push[0] * dt; sy -= push[1] * dt; hold(); const k = Math.exp(-dt * 4); push = [push[0] * k, push[1] * k]; if (Math.hypot(...push) < 12) { push = null; keepPlace(); } more = true; }
   show3(); tools(); self.wordsMove?.();
