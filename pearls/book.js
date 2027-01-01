@@ -129,8 +129,9 @@ function tidy(keep) {
 // ---------- the shape of an open book
 // Distance from the gutter for each column of the mesh, closer together near the gutter.
 const D = Array.from({ length: NX + 1 }, (_, i) => W * (i / NX) ** 1.7);
-const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), gutterZ = f => C + T * Math.max(f, 1 - f, .74);   // both open pages lie flat at this one height
-const slope = () => 0;                                                   // no rise and no dip at the fold
+const gutterX = f => mix(GX - C / 2, C / 2 - GX - OFF, f), heapOf = (side, f) => Math.max(.04, T * (side > 0 ? 1 - f : f)), gutterZ = f => C + Math.max(heapOf(1, f), heapOf(-1, f));   // each stack is as thick as its leaves
+let LEAF = 0; const RUN = 2.7, FALL = (() => { const w = D.map((x, i) => { if (!i) return 0; const d = (D[i] + D[i - 1]) / 2 / RUN; return d >= 1 ? 0 : Math.min(1, d / .22) ** 2 * (3 - 2 * Math.min(1, d / .22)) * (() => { const q = clamp((1 - d) / .5); return q * q * (3 - 2 * q); })(); }); const s = w.reduce((a, v, i) => a + (i ? v * (D[i] - D[i - 1]) : 0), 0); return w.map(v => v / s); })();
+const slope = (side, f, i) => -Math.asin(clamp(FALL[i] * (gutterZ(f) - C - heapOf(side, f)), 0, .9));                                                   // no rise and no dip at the fold
 // One page surface. e is how far it has turned: 0 lies on the right, 1 lies on the left.
 function surface(pos, f, e, lift) {
   let k = 0;
@@ -144,7 +145,7 @@ function surface(pos, f, e, lift) {
       if (i) {
         const d = (D[i] + D[i - 1]) / 2, ds = D[i] - D[i - 1];
         const q = clamp(E + curl * (d / W - .3));
-        const a = mix(e < 1 ? slope(1, f, d) : 0, e > 0 ? PI - slope(-1, f, d) : 0, q);
+        const a = mix(e < 1 ? slope(1, f, i) : 0, e > 0 ? PI - slope(-1, f, i) : PI, q);
         x += Math.cos(a) * ds; z += Math.sin(a) * ds;
       }
       pos[k++] = x; pos[k++] = y; pos[k++] = z + lift * Math.min(1, D[i] / .6);   // every page starts from the same line in the fold
@@ -202,12 +203,12 @@ const stackR = stack(), stackL = stack();
 function fill(st, page, side, f) {                                       // follows the edges of its top page
   const p = st.geometry.attributes.position, a = p.array, s = page.geometry.attributes.position.array, row = NX + 1;
   const x0 = gutterX(f), base = side > 0 ? Math.min(gutterX(0), x0 + T * (1 - f) * .5) : Math.max(gutterX(1), x0 - T * f * .5);
-  let k = 0;
+  const th = heapOf(side, f), sunk = (gutterZ(f) - C - th) / T; let k = 0;
   for (const r of [0, NY]) for (let i = 0; i <= NX; i++) {
-    const o = (r * row + i) * 3, bx = mix(x0, base + side * W, D[i] / W);
-    a.set([s[o], s[o + 1] * .999, s[o + 2] - .012, bx, s[o + 1] * .999, C], k); k += 6;
+    const o = (r * row + i) * 3, bx = mix(mix(x0, base + side * W, D[i] / W), s[o], sunk);
+    a.set([s[o], s[o + 1] * .999, s[o + 2] - .012, bx, s[o + 1] * .999, Math.max(C, s[o + 2] - th)], k); k += 6;
   }
-  for (const r of [0, NY]) { const o = (r * row + NX) * 3; a.set([s[o], s[o + 1], s[o + 2] - .012, base + side * W, s[o + 1], C], k); k += 6; }
+  for (const r of [0, NY]) { const o = (r * row + NX) * 3; a.set([s[o], s[o + 1], s[o + 2] - .012, mix(base + side * W, s[o], sunk), s[o + 1], C], k); k += 6; }
   p.needsUpdate = true; st.geometry.computeVertexNormals();
 }
 
@@ -586,7 +587,7 @@ function pose() {
     else if (B === LAST) { shut = e; A = B = LAST - 1; f = 1; e = null; }
     else f = mix(fr(A), fr(B), e);
   } else { f = fr(cur); if (cur === 0) { open = peek; A = B = 1; } if (cur === LAST) { shut = 1; A = B = LAST - 1; } }
-  const hasL = A > 1, hasR = B < LAST - 1;
+  LEAF = f; const hasL = A > 1, hasR = B < LAST - 1;
   left.visible = stackL.visible = hasL; right.visible = stackR.visible = hasR;
   if (hasR) { shape(right, f, 0); fill(stackR, right, 1, f); }
   if (hasL) { shape(left, f, 1); fill(stackL, left, -1, f); }
@@ -707,7 +708,7 @@ function look({ o, z, fold }) {
   const up0 = turn ? Math.sin(PI * clamp(turn.t)) : 0; if (SC && SC.low) table.material.opacity = mix(.62, .4, o * (1 - z)) * (1 - .45 * up0);
   const pos = new THREE.Vector3(), tg = new THREE.Vector3(), up = turn ? Math.sin(PI * clamp(turn.t)) : 0;
   const page = { pos: shots.left.pos.clone().lerp(shots.right.pos, sideK), target: shots.left.target.clone().lerp(shots.right.target, sideK) };
-  if (SC) { const g = shots[goal()]; if (!eye.pos || nearK < .002 || calm) { eye.pos = g.pos.clone(); eye.target = g.target.clone(); } page.pos = eye.pos.clone(); page.target = eye.target.clone(); }
+  if (SC) { const g = shots[goal()]; if (!eye.pos || nearK < .002 || calm) { eye.pos = g.pos.clone(); eye.target = g.target.clone(); } page.pos = eye.pos.clone(); page.target = eye.target.clone(); { const dz = C + mix(heapOf(-1, LEAF), heapOf(1, LEAF), sideK) - (C + T * .7); page.pos.z += dz; page.target.z += dz; } }
   if (SC) { const pin = near && innerWidth < 700, a = shots.front, b = pin ? shots.front : shots.flat; dcam.position.copy(a.pos).lerp(b.pos, o).lerp(shots.back.pos, z); tg.copy(a.target).lerp(b.target, o).lerp(shots.back.target, z); dcam.lookAt(tg); dcam.updateMatrixWorld(); deskAt.copy(tg); apart = smooth(clamp(o * 1.35)) * (1 - z * .95); }
   const k = smooth(nearK) * (1 - (SC ? .22 : .92) * smooth(up * 1.25)) * o * (1 - z);
   pos.copy(lean(shots.front)).lerp(shots.spread.pos, o).lerp(lean(shots.back), z).lerp(page.pos, k);
