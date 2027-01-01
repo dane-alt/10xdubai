@@ -104,3 +104,9 @@ body:has(.v-desk)>header{display:none}.v-menu{position:absolute;z-index:2;inset:
 .v-night .v-box img.b{width:calc(var(--hb)*1.7933);max-width:none}@media(max-aspect-ratio:4/5){.v-night .v-box img.b{width:calc(var(--u)*1.2629)}}
 /* phone: the speaker beside the OPEN bar, clear of the tea */
 @media(max-aspect-ratio:4/5){.v-night:has(.v-box .b) .v-tune{top:calc(var(--y) + var(--bk) + (var(--book) - .49)*var(--hb) - 24px)}}
+/* 1847, Dane, Jan 1, 21:55 UTC: the wall behind menu and title is real abalone in squares of 1 cm; 10X Dubai smaller, solid brass half an inch thick; taller blue fabric. Pieces: banner/1847 (top.py) */
+.v-front::after{content:"";position:absolute;inset:0 0 auto;height:var(--t);translate:0 calc(-1*var(--up,0px));background:#15181c url(../img/shell.webp) 50% 0/auto 100% repeat-x}
+.v-night .v-name{z-index:2;top:calc(-1*var(--up,0px));height:var(--t);font-size:0!important;letter-spacing:0;color:#0000;-webkit-text-fill-color:#0000;background:url(../img/brass.webp) center/auto 100% no-repeat;-webkit-background-clip:border-box;background-clip:border-box}
+.v-night .v-silk{min-height:clamp(90px,18svh,170px)}@media(max-aspect-ratio:4/5){.v-front::after{background-image:url(../img/shell-phone.webp)}}
+/* the speaker stays readable on the shell */
+@media(min-aspect-ratio:4/5){.v-night .v-tune{background:radial-gradient(circle,#000d 45%,#0000 72%)}}
