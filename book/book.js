@@ -19,7 +19,7 @@ const SC = K === 1 && !SPLIT && BOOK.scene || null;                         // t
 const T = 1.08, S = T + C + .03, OFF = S + C, GX = .04; // block thickness, spine, spine offset, gap at the hinge. Closed, the book is 1 inch thick: S + C
 
 // ---------- scene
-const canvas = $('c'), INPAGE = new URLSearchParams(location.search).get('in') === 'page'; let BAR = 62, FOOT = 0;   // ?in=page: the book stands in a frame on a web page. BAR: the row of controls under the book
+const canvas = $('c'), INPAGE = new URLSearchParams(location.search).get('in') === 'page'; let ZONE = 0, BAR = 62, FOOT = 0, GONE = 0, INROW = false, STACK = 0, LEDGE = 1e9;   // ?in=page: the book stands in a frame on a web page. BAR: the row of controls under the book
 if (INPAGE) document.documentElement.classList.add('inpage');
 const gl = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
 gl.shadowMap.enabled = true; gl.shadowMap.autoUpdate = false; gl.autoClear = false; gl.setClearColor(0, 0); gl.shadowMap.type = THREE.VSMShadowMap;
@@ -46,7 +46,7 @@ function garnish() {                                                     // lays
   for (const m of garden) { const g = m.userData, [fx, fy] = upright1 && g.up || g.rest, s = upright1 && g.up ? g.up2 : g, fit = s.whole ? mix(1, clamp(((s.side === 'up' ? top : vh - FOOT - low) - 22) / (g.size[0] * Math.min(w, vw * 1.55, (ban ? (vh - ban - FOOT) * 1.95 : vh * 2.3)) * .86), .72, 1), apart) : 1, gw0 = fit * g.size[0] * Math.min(w, vw * 1.55, (ban ? (vh - ban - FOOT) * 1.95 : vh * 2.3)) * 1, gh0 = gw0 * g.size[1], gap = (s.gap || 0) * (upright1 ? vw : vw) + vw * .006, [X, Y] = clearOf(fx * vw, ban + fy * (vh - ban - FOOT), gw0 * (.5 - m.userData.air), gh0 * (.5 - m.userData.air), u); let gw = gw0, gh = gh0;
     const rr = gh * .43 + 8;
     const room = s.whole && vh < 480 && s.side === 'down' ? 0 : s.whole ? clamp(((s.side === 'up' ? top : vh - FOOT - low) + 10 - 2 * rr) / (gh * .12) + 1) : 1;
-    const q = lifted.r, over = q && lifted.k > 0 && X + gw / 2 > q[0] && (apart > .5 ? s.open * vw : X) - gw / 2 < q[0] + q[2]; let Y1 = s.whole ? clamp(Y, ban + rr, vh - FOOT - rr) : g.corner ? ban + gh / 2 - 3 : /^candle/.test(g.n) && Y < vh / 2 ? Math.max(Y, BAN + rr) : Y, ox = s.open * vw; let oy = s.side === 'up' ? Math.min(Y, top - gap - gh / 2) : s.side === 'down' ? Math.max(Y, low + gap + gh / 2) + (vh < 480 ? gh : 0) : Y; if (s.whole) { oy = s.side === 'up' ? clamp(top - gap - rr, rr, Math.max(rr, Y)) : Math.max(Math.min(vh - FOOT - rr, Math.max(Y, low + rr)), rr); ox = mix(X < vw / 2 ? -gw * .6 : vw + gw * .6, ox, smooth(room)); if (over) ox = mix(ox, X < vw / 2 ? -gw * .6 : vw + gw * .6, smooth(lifted.k)); } else if (over) oy = mix(oy, s.side === 'up' ? Math.min(oy, q[1] - 5 - gh / 2) : Math.max(oy, q[1] + q[3] + 8 + gh / 2), smooth(lifted.k)); if (g.corner) { const k = clamp((top + gh * .1 - ban) / (gh * .94), .52, 1); gw = mix(gw, gw * k, apart); gh = mix(gh, gh * k, apart); ox = vw - gw / 2 + 3 + gw * .09; oy = Math.min(ban + gh / 2 - 3, top - gap - gh * .32); } const px = mix(g.corner ? vw - gw / 2 + 3 : X, ox, apart) - vw / 2, py = mix(Y1, oy, apart) - vh / 2; if (INPAGE && !apart) (self.shutThings ||= {})[g.n] = [px + vw / 2, py + vh / 2, gw]; m.visible = py - gh / 2 < vh / 2 && py + gh / 2 > -vh / 2; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * u, gh * u, 1); if (m.mirror) { m.mirror.visible = m.visible; m.mirror.position.set(x + px * u, y - (py + gh * .6) * u, -.025); m.mirror.scale.set(gw * .94 * u, gh * .86 * u, 1); } }
+    const q = lifted.r, over = q && lifted.k > 0 && X + gw / 2 > q[0] && (apart > .5 ? s.open * vw : X) - gw / 2 < q[0] + q[2]; let Y1 = s.whole ? clamp(Y, ban + rr, vh - FOOT - rr) : g.corner ? ban + gh / 2 - 3 : /^candle/.test(g.n) && Y < vh / 2 ? Math.max(Y, BAN + rr) : Y, ox = s.open * vw; let oy = s.side === 'up' ? Math.min(Y, top - gap - gh / 2) : s.side === 'down' ? Math.max(Y, low + gap + gh / 2) + (vh < 480 ? gh : 0) : Y; if (s.whole) { oy = s.side === 'up' ? clamp(top - gap - rr, rr, Math.max(rr, Y)) : Math.max(Math.min(vh - FOOT - rr, Math.max(Y, low + rr)), rr); ox = mix(X < vw / 2 ? -gw * .6 : vw + gw * .6, ox, smooth(room)); if (over) ox = mix(ox, X < vw / 2 ? -gw * .6 : vw + gw * .6, smooth(lifted.k)); } else if (over) oy = mix(oy, s.side === 'up' ? Math.min(oy, q[1] - 5 - gh / 2) : Math.max(oy, q[1] + q[3] + 8 + gh / 2), smooth(lifted.k)); if (g.corner) { const k = clamp((top + gh * .1 - ban) / (gh * .94), .52, 1); gw = mix(gw, gw * k, apart); gh = mix(gh, gh * k, apart); ox = vw - gw / 2 + 3 + gw * .09; oy = Math.min(ban + gh / 2 - 3, top - gap - gh * .32); } let px = mix(g.corner ? vw - gw / 2 + 3 : X, ox, apart) - vw / 2; if (ZONE && s.side === 'down' && !g.corner) { const e = ZONE + 12 + gw / 2 - Math.abs(px), d = smooth(DEEP()); if (e > 0) px += (px < 0 ? -1 : 1) * d * (ZONE + 12 + gw * .5 > vw / 2 + gw * .22 ? vw / 2 + gw * .6 - Math.abs(px) : e); } const py = mix(Y1, oy, apart) - vh / 2; if (INPAGE && !apart) (self.shutThings ||= {})[g.n] = [px + vw / 2, py + vh / 2, gw]; m.visible = py - gh / 2 < vh / 2 && py + gh / 2 > -vh / 2; m.position.set(x + px * u, y - py * u, -.02); m.scale.set(gw * u, gh * u, 1); if (m.mirror) { m.mirror.visible = m.visible; m.mirror.position.set(x + px * u, y - (py + gh * .6) * u, -.025); m.mirror.scale.set(gw * .94 * u, gh * .86 * u, 1); } }
   if (sheen) { const at = (X, Y, Z) => { v3.set(X, Y, Z).project(cam); return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh]; }, s = W / 2 + OV, e = W + OV, yy = -H / 2 - OV, l = mix(at(-s, yy, 0)[0], at(-e, yy, 0)[0], apart), r = mix(at(s, yy, 0)[0], at(e, yy, 0)[0], apart), b0 = at(0, yy, 0)[1], th = Math.max(8, (b0 - at(0, yy, S + C)[1]) * 1.25);
     const lid = apart > .5 && turn && Math.min(turn.a, turn.b) < 1 ? clamp(((turn.a < turn.b ? turn.t : 1 - turn.t) - .85) * 7) : 1, still = lid * clamp(1 - nearK * 8); sheen.material.opacity = .5 * still * Math.abs(2 * apart - 1) ** 6; sheen.position.set(x + ((l + r) / 2 - vw / 2) * u, y - (b0 + th / 2 - 1 - vh / 2) * u, -.022); sheen.scale.set((r - l) * .995 * u, th * u, 1); }
 }
@@ -85,14 +85,15 @@ async function gold() {
   const a = plate(406, 200, arrowPath); lay(a, 2.6, 1.28, 'next'); lay(a, 2.6, 1.28, 'prev'); brass.prev.scale.x = -1;
 }
 // where they lie: just below the book, in the part of the desk that is in view. They step aside while the view moves
+const DEEP = () => Math.max(nearK, clamp((zoom - 1) * 5)) * (cur > 0 && cur < LAST || turn ? 1 : 0);
 function brassy() {
   if (!brass.next) return; const closed = cur === 0 && want === 0 && !turn, opening = turn && turn.a === 0, ending = turn && turn.b === LAST;
   const half = Math.tan(dcam.fov * PI / 360) * dcam.position.z, hw = half * dcam.aspect, x = dcam.position.x, unit = 2 * hw / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, drop = SC.brass ? clamp((half - (BAN && vh > 480 ? deskAt.y : 0) + low - (BAR + 8) * unit - w * .5) * .72, .45, 1.35) : .45, y = low - drop - w * .245, reach = opening || closed ? 4 : Math.min(hw * .5, 7.2);
   v3.set(x, y - w * .26, 0).project(dcam); const ok = (1 - v3.y) / 2 * vh < vh - BAR + 2, e = opening ? smooth(clamp(turn.t * 1.6 - .5)) : 1;
-  const set = (m, on, px, k, wide, flip = 1) => { m.visible = m.sh.visible = on && k > .02; m.position.x = px; m.position.y = y; m.scale.set(wide / m.w * flip, wide / m.w, 1); m.material.opacity = k; m.material.alphaTest = Math.min(.3, k * .3); };
-  const shade = m => { const s = Math.abs(m.scale.x); m.sh.position.set(m.position.x + .05 * s, m.position.y - .09 * s, .1); m.sh.scale.copy(m.scale); m.sh.material.opacity = .62 * m.material.opacity; };
+  const deep = INROW || STACK ? smooth(DEEP()) : 0, row = deskAt.y - ((vh - FOOT - (INROW ? 33 : STACK)) - (uh / 2 - 8)) * unit, reach2 = INROW && deep ? ($('bar').offsetWidth / 2 + 22) * unit + w / 2 : reach; const set = (m, on, px, k, wide, flip = 1) => { m.visible = m.sh.visible = on && k > .02; m.position.x = px; m.position.y = m === brass.open ? y : mix(y, row, deep); m.scale.set(wide / m.w * flip, wide / m.w, 1); m.material.opacity = k; m.material.alphaTest = Math.min(.3, k * .3); };
+  { const q = ZONE; ZONE = deep * (reach2 + w / 2) / unit; if (Math.abs(q - ZONE) > 1) draw(); } const shade = m => { const s = Math.abs(m.scale.x); m.sh.position.set(m.position.x + .05 * s, m.position.y - .09 * s, .1); m.sh.scale.copy(m.scale); m.sh.material.opacity = .62 * m.material.opacity; };
   const bar = opening ? 1 - smooth(clamp(turn.t * 3)) : closed ? 1 : 0; set(brass.open, bar > 0 && ok, x, bar, clamp(unit * 210, 3.2, 6)); if (brass.open.visible) brass.open.position.y = low - .55 - brass.open.scale.x * brass.open.h / 2;
-  const on = !closed && ok; set(brass.next, on && (ending ? want < LAST || turn.t < .5 : want < LAST), x + mix(.9, reach, e), e, w); set(brass.prev, on, x - mix(.9, reach, e), e, w, -1);
+  const on = !closed && ok; set(brass.next, on && (ending ? want < LAST || turn.t < .5 : want < LAST), x + mix(.9, mix(reach, reach2, deep), e), e, w); set(brass.prev, on, x - mix(.9, mix(reach, reach2, deep), e), e, w, -1);
   Object.values(brass).forEach(m => m.sh && shade(m)); document.documentElement.classList.toggle('brass', ok);
   for (const [id, m] of [['openBar', brass.open], ['goNext', brass.next], ['goPrev', brass.prev]]) { const b = $(id); b.hidden = !m.visible || !!opening; if (b.hidden) continue;
     const ww = Math.abs(m.scale.x) * m.w / 2, hh = Math.max(m.scale.y * m.h / 2, unit * 22); v3.set(m.position.x - ww, m.position.y + hh, .16).project(dcam); const l = (v3.x + 1) / 2 * vw, t = (1 - v3.y) / 2 * vh; v3.set(m.position.x + ww, m.position.y - hh, .16).project(dcam);
@@ -610,7 +611,7 @@ function aim(x0, x1, tilt, yaw, tight, high = H / 2 + OV) {                     
 let pressed = false, shots, nearK = near ? 1 : 0;
 const lowered = s => { const d = vh > vw ? 0 : .4; s.pos.y += d; s.target.y += d; return s; };   // room above for a whole candle
 function plan() {
-  vw = innerWidth; vh = innerHeight; FOOT = SC?.banner && K === 1 ? $('foot').offsetHeight : 0; BAR = 62 + FOOT; uh = vh - BAR; cw = vw; ch = uh; if (K > 1) sized(); BAN = SC?.banner && K === 1 ? $('band').offsetHeight : 0;
+  const way = SC?.banner && K === 1, root = document.documentElement; vh = innerHeight; if (way) { const b = $('band').offsetHeight, f = $('foot').offsetHeight; root.style.setProperty('--way', b + f + 'px'); root.classList.add('way'); } vw = way ? root.clientWidth : innerWidth; GONE = way ? Math.max(0, scrollY) : 0; FOOT = way ? clamp(Math.round(GONE) - $('band').offsetHeight, 0, $('foot').offsetHeight) : 0; if (way) root.style.setProperty('--foot', FOOT + 'px'); BAR = 62 + FOOT; uh = vh - BAR; cw = vw; ch = uh; if (K > 1) sized(); BAN = way ? Math.max(0, $('band').offsetHeight - Math.round(GONE)) : 0; if (way) { INROW = vh > 480 && vw > vh && vw > 940; STACK = INROW || vh <= 480 ? 0 : vw < 700 ? 165 : 98; }
   sharp(rough);
   cam.aspect = cw / ch; cam.clearViewOffset(); cam.updateProjectionMatrix();
   const m = K > 1 ? 12 : Math.min(26, vw * .025), e = W + OV + .1;
@@ -628,10 +629,10 @@ function plan() {
 // The close views. Everything lies above the brass arrows. A wide window shows a whole page, or its text and picture side by side; an upright one shows text and picture one after the other
 function closeUps() {
   const tan = Math.tan(cam.fov * PI / 360), tall = vh > vw, wide = !tall, desk = innerWidth < 700 && tall ? shots.front : shots.flat, d = desk.pos.z, half = tan * d, unit = 2 * half * (cw / ch) / vw, w = clamp(unit * 118, 1.3, 3.4), low = -H / 2 - OV, drop = SC.brass ? clamp((half - (BAN && vh > 480 ? desk.target.y : 0) + low - (BAR + 8) * unit - w * .5) * .72, .45, 1.35) : .45;
-  const top = uh / 2 - 8 - (low - drop - desk.pos.y) / unit, floor = clamp(top - 10, uh * .55, uh), ZP = C + T * .7;
+  const top = uh / 2 - 8 - (low - drop - desk.pos.y) / unit, floor = INROW || STACK ? vh - FOOT - (INROW ? 74 : STACK + 36) - (BOOK.ideas ? 44 : 0) : SC?.banner && vh <= 480 ? vh - FOOT - 62 : clamp(top - 10, uh * .55, uh), ZP = C + T * .7;
   const fit = (x0, x1, y0, y1, [l, t, r, b]) => { const s = Math.min((r - l) / (x1 - x0), (b - t) / (y1 - y0)), dist = uh / (2 * s * tan), x = (x0 + x1) / 2 - ((l + r) / 2 - vw / 2) / s, y = (y0 + y1) / 2 + ((t + b) / 2 - uh / 2 + 8) / s; return { target: new THREE.Vector3(x, y, ZP), pos: new THREE.Vector3(x, y - dist * .001, ZP + dist) }; };
-  const box = [10, 10, vw - 10, floor], all = [0, 0, vw, vh], page = side => fit(side ? .02 : -W - .02, side ? W + .02 : -.02, -H / 2, H / 2, wide ? all : box);
-  Object.assign(shots, { left: page(0), right: page(1), both: fit(1.3, 12.7, -2.15, 2.35, [16, 16, vw - 16, floor]), text: fit(1.75, 6.25, -2.15, 2.35, box), textWide: fit(1.75, 6.9, -2.15, 2.35, box), pic: fit(7.8, 12.2, -2.15, 2.15, box), first: fit(.5, 7.5, -3.6, 3.6, box), second: fit(6.8, 13.8, -3.6, 3.6, box), first0: fit(-13.5, -6.5, -3.6, 3.6, box), second0: fit(-7.2, -.2, -3.6, 3.6, box), idea: fit(.35, 13.65, -2.9, 2.95, [10, 10, vw - 10, floor]), idea0: fit(-13.65, -.35, -2.9, 2.95, [10, 10, vw - 10, floor]) });
+  const box = [10, 10, vw - 10, floor], page = side => fit(side ? .02 : -W - .02, side ? W + .02 : -.02, wide ? -H / 2 - .36 : -H / 2, H / 2, wide ? [6, 6, vw - 6, floor] : box);
+  shots.floor = floor; Object.assign(shots, { left: page(0), right: page(1), both: fit(1.3, 12.7, -2.32, 2.42, [16, 16, vw - 16, floor]), text: fit(1.75, 6.25, -2.15, 2.35, box), textWide: fit(1.75, 6.9, -2.15, 2.35, box), pic: fit(7.8, 12.2, -2.15, 2.15, box), first: fit(.5, 7.5, -3.6, 3.6, box), second: fit(6.8, 13.8, -3.6, 3.6, box), first0: fit(-13.5, -6.5, -3.6, 3.6, box), second0: fit(-7.2, -.2, -3.6, 3.6, box), idea: fit(.35, 13.65, -2.9, 2.95, [10, 10, vw - 10, floor]), idea0: fit(-13.65, -.35, -2.9, 2.95, [10, 10, vw - 10, floor]) });
   if (tall) shots.leftAll = shots.left; for (const k in SC.halves || {}) if (tall) shots[k] = fit(...SC.halves[k], -3.1, 3.1, box);
 }
 const landscape = () => innerWidth >= innerHeight;
@@ -692,12 +693,13 @@ function look({ o, z, fold }) {
   pos.copy(lean(shots.front)).lerp(shots.spread.pos, o).lerp(lean(shots.back), z).lerp(page.pos, k);
   tg.copy(shots.front.target).lerp(shots.spread.target, o).lerp(shots.back.target, z).lerp(page.target, k);
   pos.sub(tg).multiplyScalar((1 + (SC ? 0 : .03) * up) / zoom); tg.x += panX + fold * o * (1 - z); tg.y += panY;   // the fold stays in the middle
-  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld(); if (INPAGE && !o && !z) { const a = new THREE.Vector3(-W / 2 - OV, -H / 2 - OV, 0).project(cam), b = new THREE.Vector3(W / 2 + OV, -H / 2 - OV, 0).project(cam); self.shut = [(1 + a.x) / 2 * vw, (1 + b.x) / 2 * vw, (1 - a.y) / 2 * vh]; } if (SC) { garnish(); const s = smooth(clamp(o * 2 - 1)) * (1 - z); under.visible = s > .01; under.material.opacity = s * .8; if (BAN) { v3.set(0, H / 2, C + T).project(cam); const q = $('band'), a = clamp(((1 - v3.y) / 2 * vh - BAN * .8) / (BAN * .2) + 1) * clamp(1 - (zoom - 1) * 6); q.style.opacity = a; q.style.visibility = a ? '' : 'hidden'; q.classList.toggle('shut', INPAGE && o < .5); } }
+  cam.position.copy(pos.add(tg)); cam.lookAt(tg); cam.updateMatrixWorld(); if (INPAGE && !o && !z) { const a = new THREE.Vector3(-W / 2 - OV, -H / 2 - OV, 0).project(cam), b = new THREE.Vector3(W / 2 + OV, -H / 2 - OV, 0).project(cam); self.shut = [(1 + a.x) / 2 * vw, (1 + b.x) / 2 * vw, (1 - a.y) / 2 * vh]; } if (SC) { garnish(); const s = smooth(clamp(o * 2 - 1)) * (1 - z); under.visible = s > .01; under.material.opacity = s * .8; if (BAN) { v3.set(0, H / 2, C + T).project(cam); const q = $('band'), a = clamp(((1 - v3.y) / 2 * vh - BAN * .8) / (BAN * .2) + 1) * clamp(1 - (zoom - 1) * 6); q.style.opacity = a * .999; q.style.visibility = a ? '' : 'hidden'; q.classList.toggle('shut', INPAGE && o < .5); } }
 }
 
 const goal2 = () => (SC ? goal() + zoom.toFixed(2) + (brass.next?.visible || '') + (brass.open?.visible || '') : '');
 function layers() {                                                       // the desk, then the book, then the brass
-  if (!SC) return gl.render(scene, cam); const need = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.clear(); gl.render(deskS, dcam); gl.clearDepth(); gl.shadowMap.needsUpdate = need; gl.render(scene, cam); gl.clearDepth(); gl.render(brassS, dcam);
+  if (!SC) return gl.render(scene, cam); const need = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.clear(); gl.render(deskS, dcam); gl.clearDepth(); gl.shadowMap.needsUpdate = need; const k = SC.banner ? smooth(DEEP()) : 0; LEDGE = k > .002 ? mix(vh, shots.floor, k) : 1e9; if (k > .002) { gl.setScissor(0, vh - LEDGE, vw, LEDGE); gl.setScissorTest(true); } gl.render(scene, cam); gl.setScissorTest(false); gl.clearDepth(); gl.render(brassS, dcam);
+  if (SC.banner) { v3.set(0, -H / 2 - OV, 0).project(cam); const l = $('ledge').style; l.opacity = k > .5 && (1 - v3.y) / 2 * vh > LEDGE + 3 ? (k - .5) * 2 : 0; l.top = Math.min(vh, LEDGE) + 'px'; document.documentElement.classList.toggle('deep', zoom > 1.02); }
 }
 function show3() {                                                       // the same book and the same turn, once for each version
   look(pose()); brassy.more = SC && SC.arrows && brassy(); const at = turn || brassy.more ? '' : cur + '/' + cw + '/' + goal2(); if (!at || peek || at !== shaded) gl.shadowMap.needsUpdate = true; shaded = at; gl.clear();
@@ -706,7 +708,7 @@ function show3() {                                                       // the 
 }
 let told = null;
 function arrow() {                                                       // the row under the book: back, Beginning, Contents, forward
-  if (INPAGE && told !== (want > 0)) { told = want > 0; parent.postMessage({ book: told ? 'open' : 'closed' }, '*'); }
+  if (INPAGE && told !== (want > 0)) { told = want > 0; parent.postMessage({ book: told ? 'open' : 'closed' }, '*'); if (!told) scrollTo(0, 0); setTimeout(() => { plan(); draw(); }, 0); }
   $('prev').disabled = $('first').disabled = want === 0; $('next').disabled = want === LAST; $('nextWord').textContent = want === 0 ? 'Open the book' : 'Next page'; document.documentElement.classList.toggle('closed', want === 0); $('toc').disabled = want === placeOf(TOC);
 }
 // ---------- drawing, only while something moves
@@ -878,7 +880,7 @@ function sayIcon() {
 if (SC) {
   if (SC.arrows) { $('openBar').onclick = $('goNext').onclick = forward; $('goPrev').onclick = backward; }
   if (SC.title === false) $('name').style.display = 'none';
-  if (SC.banner && K === 1) { const s = document.createElement('style'); s.textContent = SC.banner.css; document.head.append(s); $('band').innerHTML = SC.banner.html; const g = $('band').querySelector('.gmenu'); if (g) { for (const a of [...g.querySelectorAll('a'), ...$('foot').querySelectorAll('a')]) { a.target = INPAGE || /(^|\.)10xdubai\.org$/.test(location.hostname) ? '_top' : '_blank'; a.rel = 'noopener'; a.onclick = () => { g.open = false; }; } for (const k of ['keydown', 'pointerdown', 'wheel']) g.addEventListener(k, e => { if (g.open) e.stopPropagation(); }, { passive: true }); } $('band').hidden = $('foot').hidden = false; }
+  if (SC.banner && K === 1) { const s = document.createElement('style'); s.textContent = SC.banner.css; document.head.append(s); $('band').innerHTML = SC.banner.html; const g = $('band').querySelector('.gmenu'); if (g) { for (const a of g.querySelectorAll('a')) { a.target = INPAGE || /(^|\.)10xdubai\.org$/.test(location.hostname) ? '_top' : '_blank'; a.rel = 'noopener'; a.onclick = () => { g.open = false; }; } for (const k of ['keydown', 'pointerdown', 'wheel']) g.addEventListener(k, e => { if (g.open) e.stopPropagation(); }, { passive: true }); } $('band').hidden = $('foot').hidden = false; }
   $('eye').onclick = () => { clearTimeout(leaning); lean = !lean; whole = !lean; eased(); closerWord(); draw(); };
   $('sizes').hidden = false; $('closer').hidden = true; const zoomTo = z => { clearTimeout(leaning); if (z < .99 && zoom < 1.02 && pressed) return release0(); zoom = clamp(z, 1, 5); if (zoom < 1.02) eased(); bounds(); draw(); }; $('large').onclick = () => zoomTo(zoom * 1.3); $('small').onclick = () => zoomTo(zoom / 1.3);
   $('tune').hidden = !BOOK.music; $('aloud').onclick = readHere; 
@@ -899,7 +901,7 @@ canvas.onpointerdown = e => {
   else if (fingers.size === 1) grab = { x: e.clientX, y: e.clientY, px: panX, py: panY, sx, sy, at: performance.now() }; slide = push = null;
 };
 canvas.onpointermove = e => {
-  if (!fingers.has(e.pointerId)) { hover(e); const l = linkAt(e); hot(l, e); canvas.style.cursor = SC ? 'default' : l || onCheck(e) || onIdea(e) || pictureAt(e) ? 'pointer' : K > 1 ? 'pointer' : near ? 'zoom-out' : 'zoom-in'; return; } fingers.set(e.pointerId, e);
+  if (!fingers.has(e.pointerId)) { if (e.clientY > LEDGE) { hot(null); canvas.style.cursor = 'default'; return; } hover(e); const l = linkAt(e); hot(l, e); canvas.style.cursor = SC ? 'default' : l || onCheck(e) || onIdea(e) || pictureAt(e) ? 'pointer' : K > 1 ? 'pointer' : near ? 'zoom-out' : 'zoom-in'; return; } fingers.set(e.pointerId, e);
   if (pinch && fingers.size === 2) { if (K > 1) { const [a, b] = [...fingers.values()], x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2; sx -= x - pinch.x; sy -= y - pinch.y; pinch.x = x; pinch.y = y; resize(pinch.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d, x, y); return; } const [a, b] = [...fingers.values()]; zoom = clamp(pinch.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d, 1, 5); draw(); return; }
   if (!grab) return;
   const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
@@ -922,7 +924,7 @@ function release() {
 }
 canvas.onpointerup = canvas.onpointercancel = e => {
   fingers.delete(e.pointerId); if (pinch) { if (!fingers.size) pinch = null; grab = null; return; }
-  const g = grab; if (!g) return;
+  const g = grab; if (!g) return; if (!g.moved && !g.turning && !g.pan && e.clientY > LEDGE) { grab = null; return; }
   if (g.pan) { grab = null; canvas.style.cursor = 'pointer'; if (!calm && performance.now() - g.t < 60 && Math.hypot(...g.v) > 80) push = g.v; else keepPlace(); draw(); return; }
   if (g.turning) release();
   else if (!g.moved && e.type === 'pointerup') {
@@ -942,8 +944,10 @@ if (K > 1) canvas.addEventListener('wheel', e => {                         // th
   const x = sx, y = sy; push = slide = null; sx += (e.shiftKey ? e.deltaY : e.deltaX) * u; sy += (e.shiftKey ? 0 : e.deltaY) * u; hold(); if (x === sx && y === sy) { if (!INPAGE) e.preventDefault(); return; } e.preventDefault(); draw(); clearTimeout(resting); resting = setTimeout(keepPlace, 300);
 }, { passive: false });
 let resting;
-if (!INPAGE && K === 1) canvas.addEventListener('wheel', e => { e.preventDefault(); if (turn) return; zoom = clamp(zoom * Math.exp(-e.deltaY * .0015), 1, 5); if (zoom < 1.02) eased(); draw(); }, { passive: false });
-addEventListener('resize', () => { if (popped) popDown(); if (!shots) return; const x = (sx + vw / 2) / cw, y = (sy + uh / 2) / ch; vw = innerWidth; vh = innerHeight; uh = vh - BAR; if (K > 1) { sized(); sx = x * cw - vw / 2; sy = y * ch - uh / 2; } plan(); draw(); });
+if (K === 1) canvas.addEventListener('wheel', e => { const u = e.deltaMode ? 30 : 1; if (e.ctrlKey || e.metaKey || !SC?.banner) { e.preventDefault(); if (turn) return; zoom = clamp(zoom * Math.exp(-clamp(e.deltaY * u, -120, 120) * (e.ctrlKey ? .006 : .0015)), 1, 5); if (zoom < 1.02) eased(); draw(); return; }
+  if (zoom > 1.05) { e.preventDefault(); const w = worldPer(); panX += (e.shiftKey ? e.deltaY : e.deltaX) * u * w; panY -= (e.shiftKey ? 0 : e.deltaY) * u * w; bounds(); draw(); } }, { passive: false });
+if (K === 1) addEventListener('scroll', () => { if (!shots || !SC?.banner || Math.round(scrollY) === Math.round(GONE)) return; drop(); plan(); draw(); }, { passive: true });
+addEventListener('resize', () => { if (popped) popDown(); if (!shots) return; const x = (sx + vw / 2) / cw, y = (sy + uh / 2) / ch; if (K > 1) { vw = innerWidth; vh = innerHeight; uh = vh - BAR; sized(); sx = x * cw - vw / 2; sy = y * ch - uh / 2; } plan(); draw(); });
 const fromHash = () => { const m = /^#page-(\d+)$/.exec(location.hash); const i = ideaHash(); return i ? placeOf(i.page) : m ? placeOf(clamp(+m[1], 1, BOOK.pages.length)) : 0; };
 const ideaHash = () => { const m = /^#idea-(\d+)$/.exec(location.hash); return m && votes?.idea(+m[1]); };   // #idea-57 opens its page and its vote
 addEventListener('hashchange', () => go(fromHash()));
