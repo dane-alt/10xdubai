@@ -718,7 +718,7 @@ function look({ o, z, fold }) {
 
 const goal2 = () => (SC ? goal() + zoom.toFixed(2) + (brass.next?.visible || '') + (brass.open?.visible || '') : '');
 function layers() {                                                       // the desk, then the book, then the brass
-  if (!SC) return gl.render(scene, cam); const need = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.clear(); gl.render(deskS, dcam); gl.clearDepth(); gl.shadowMap.needsUpdate = need; const k = SC.banner ? smooth(DEEP()) : 0; LEDGE = k > .002 ? mix(vh, shots.floor, k) : 1e9; if (k > .002) { gl.setScissor(0, vh - LEDGE, vw, LEDGE); gl.setScissorTest(true); } gl.render(scene, cam); gl.setScissorTest(false); gl.clearDepth(); gl.render(brassS, dcam);
+  if (!SC) return gl.render(scene, cam); const need = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.clear(); gl.render(deskS, dcam); gl.clearDepth(); gl.shadowMap.needsUpdate = need; const k = SC.banner ? smooth(DEEP()) : 0; LEDGE = k > .002 ? mix(vh, shots.floor, k) : 1e9; v3.set(0, -H / 2 - OV, 0).project(cam); if (k > .002 && (1 - v3.y) / 2 * vh > LEDGE + 3) { gl.setScissor(0, vh - LEDGE, vw, LEDGE); gl.setScissorTest(true); } gl.render(scene, cam); gl.setScissorTest(false); gl.clearDepth(); gl.render(brassS, dcam);
   if (SC.banner) { v3.set(0, -H / 2 - OV, 0).project(cam); const l = $('ledge').style; l.opacity = k > .5 && (1 - v3.y) / 2 * vh > LEDGE + 3 ? (k - .5) * 2 : 0; l.top = Math.min(vh, LEDGE) + 'px'; document.documentElement.classList.toggle('deep', zoom > 1.02); }
 }
 function show3() {                                                       // the same book and the same turn, once for each version
