@@ -77,7 +77,13 @@ button,select{font:inherit;color:inherit;border:0;cursor:pointer;height:44px}
 #foot:not([hidden])~#bar{bottom:calc(var(--foot,0px) + 10px)!important}
 @media(max-height:480px){#foot{--h:72px}#foot:not([hidden])~#bar{bottom:calc(var(--foot,0px) + 8px)!important}}
 html.way{scrollbar-color:#7a5636 #1b110b;scrollbar-width:thin;background:#2a211b}html.way body{position:relative;overflow:visible;height:calc(100vh + var(--way,0px));height:calc(100svh + var(--way,0px))}html.way.still{overflow:hidden}html.way canvas{touch-action:pan-y}html.way.deep canvas{touch-action:none}
-#ledge{position:fixed;z-index:0;left:0;right:0;top:0;height:16px;margin-top:-16px;pointer-events:none;opacity:0;background:linear-gradient(#0000,#0d05026b);box-shadow:0 1px 0 #0d0502a0}</style><style>.desk #view.link,.desk #lift.link,.desk canvas.link{cursor:pointer!important}#lift u{position:absolute;pointer-events:none}#lift u[hidden]{display:none}#lift u,.desk #hot.press{border-radius:0;background:radial-gradient(closest-side,#ffe7a88c,#ffd98033 60%,#ffd98000);box-shadow:none;text-decoration:none;mix-blend-mode:screen;transform:scale(1.15,1.5)}</style><style></style></head><body>
+#ledge{position:fixed;z-index:0;left:0;right:0;top:0;height:16px;margin-top:-16px;pointer-events:none;opacity:0;background:linear-gradient(#0000,#0d05026b);box-shadow:0 1px 0 #0d0502a0}</style><style>.desk #view.link,.desk #lift.link,.desk canvas.link{cursor:pointer!important}#lift u{position:absolute;pointer-events:none}#lift u[hidden]{display:none}#lift u,.desk #hot.press{border-radius:0;background:radial-gradient(closest-side,#ffe7a88c,#ffd98033 60%,#ffd98000);box-shadow:none;text-decoration:none;mix-blend-mode:screen;transform:scale(1.15,1.5)}</style><style>html.way{overflow-y:scroll}.desk #bar{gap:16px;transition:opacity .5s .7s}.desk #bar #sizes{gap:16px}.desk.closed #bar{opacity:0;visibility:hidden;pointer-events:none;transition:none}
+.desk #bar button:not(.go):not(#tune):not(#aloud),.desk #full,.desk #film button,.desk #film a,.desk #door,.desk #rate,.desk #bar .go,.desk #bar #tune,.desk #bar #aloud{border:0;border-image:none;border-radius:4px;color:#26130a!important;text-shadow:0 1px 0 #fae8b480;filter:none;font-weight:560;letter-spacing:.07em;text-transform:uppercase;font-size:15px;height:36px;line-height:36px;padding:0 14px;background:url(s/plate.webp?v=9161a9) 20% 30%/230px auto!important;box-shadow:inset 1px 1px 1px #f6dfa6,inset -1px -2px 2px #5a3a12d9,0 1px 1px #0d0502,0 4px 8px 1px #0d0502b3}
+.desk #bar #toc{background-position:70% 60%!important}.desk #full{background-position:45% 85%!important}
+.desk #bar .go,.desk #bar #tune,.desk #bar #aloud{width:38px;height:38px;padding:0;border-radius:50%;background-position:88% 20%!important}.desk #bar #large,.desk #bar #tune{background-position:33% 75%!important}.desk #bar svg{width:20px;filter:drop-shadow(0 1px 0 #fae8b480)}
+.desk #bar #aloud[aria-pressed=true],.desk #bar #tune[aria-pressed=true]{box-shadow:inset 1px 1px 1px #f6dfa6,0 0 0 2px #ffe7a3,0 0 16px 5px #ffcf6b}
+@media(hover:hover){.desk #bar button:hover:not(:disabled),.desk #full:hover{filter:brightness(1.1)}}.desk #bar button,.desk #full{position:relative}.desk #bar button::after,.desk #full::after{content:"";position:absolute;inset:-5px -4px}
+@media(max-width:480px){.desk #bar,.desk #bar #sizes{gap:11px}}</style><style></style></head><body>
 <canvas id="c" tabindex="0" aria-label="The book. Use the left and right arrow keys to turn pages."></canvas>
 <div class="num nl"></div><div class="num nr"></div><div class="num nl"></div><div class="num nr"></div><div class="num nl"></div><div class="num nr"></div>
 <div id="film" hidden><span id="part"></span><a id="more" target="_blank" rel="noopener" hidden></a><button id="play">Pause</button><button id="shut" hidden>Back to the page</button><button id="sound">Sound on</button></div>
@@ -98,5 +104,5 @@ html.way{scrollbar-color:#7a5636 #1b110b;scrollbar-width:thin;background:#2a211b
 <div id="where" aria-live="polite"></div>
 <script src="three.min.js?v=bc138621"></script>
 <script src="votes.js?v=ae90a73a"></script>
-<script src="../theme/ask.js?v=a9615e1b"></script><script src="book.js?v=ed30b3e4"></script>
+<script src="../theme/ask.js?v=a9615e1b"></script><script src="book.js?v=95316bdd"></script>
 </body></html>
