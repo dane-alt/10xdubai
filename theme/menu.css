@@ -15,3 +15,9 @@
 @media(max-aspect-ratio:4/5){.gmenu .word{display:none}}
 @media(prefers-reduced-motion:reduce){.gmenu .word{transition:none}}
 .v-front .gmenu{--mh:var(--t)}
+
+/* --c: height of letters, menu bars and speaker; --m: distance of menu and speaker from the edges; each picture is 2 --c high with .5 --c around for the shadow */
+:root{--f:min(10.5svh,10vw,200px);--c:calc((14px + var(--f)*.94)*.47);--m:clamp(14px,1.8vw,32px)}@media(max-aspect-ratio:4/5){:root{--f:min(8svh,12.5vw);--c:calc((14px + var(--f)*.94)*.43)}}
+.banner{position:relative;box-sizing:border-box;height:calc(24px + var(--f)*1.27);background:none;overflow:hidden}
+.banner p{position:absolute;left:calc(var(--m) + var(--c)*1.6);top:calc(50% - 2.5px - var(--c));height:calc(2*var(--c));aspect-ratio:4.7100;margin:0;font-size:0;color:#0000;background:url(../img/name.webp) 0 0/100% 100%}
+.spk{position:absolute;right:calc(var(--m) - var(--c)*.5);top:calc(50% - 2.5px - var(--c));height:calc(2*var(--c));aspect-ratio:1.1;padding:0;border:0;background:url(../img/speaker-off.webp) 0 0/100% 100%;cursor:pointer;pointer-events:auto}body:has(#tune[aria-pressed=true]) .spk{background-image:url(../img/speaker-on.webp)}.spk:hover{filter:brightness(1.12)}.spk:focus-visible{outline:2px solid #5a3a0c;outline-offset:-6px;border-radius:8px}
