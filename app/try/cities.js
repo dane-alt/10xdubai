@@ -513,7 +513,7 @@ window.TENX={
        "This is my day",
        [
         [
-         "6:10",
+         "6:30",
          "Swim into the sunrise",
          "swim.jpg"
         ],
@@ -625,12 +625,13 @@ window.TENX={
     "order": [
      {
       "k": "tea",
-      "t": "Tea, with our compliments"
+      "t": "Tea",
+      "s": "Our gift"
      },
      {
       "k": "feet",
       "t": "Foot wash",
-      "s": "our gift"
+      "s": "Our gift"
      },
      {
       "k": "massage",
@@ -673,7 +674,7 @@ window.TENX={
     ],
     "flight": [
      "9:40",
-     "You landed from Madrid, on time",
+     "You landed from Madrid on time",
      "Your flight home is on March 14, at 10:20. You have nothing to look up."
     ],
     "scan": [
@@ -758,8 +759,8 @@ window.TENX={
      },
      {
       "k": "pizza",
-      "t": "pizza in the old town",
-      "name": "Pizza in the old town",
+      "t": "the pizza oven in the old city",
+      "name": "Pizza in the old city",
       "line": "Live music, and the second pizza is free",
       "min": 7,
       "pic": "pizza.jpg",
@@ -869,7 +870,7 @@ window.TENX={
        {
         "t": "Fish from this morning",
         "s": "on a long table, with saffron rice",
-        "text": "Whole grilled fish, saffron rice, flatbread from the oven, and someone who tells you how the grandmother made it.",
+        "text": "Whole grilled fish, saffron rice, flatbread from the oven, and someone who tells you how their grandmother made it.",
         "tag": "An example",
         "to": "route-table"
        },
@@ -896,7 +897,7 @@ window.TENX={
       "t": "Landmarks and history",
       "pic": "d7culture.jpg",
       "line": "Scan the code at a landmark, and watch its history.",
-      "note": "Short movies, right where it happened.",
+      "note": "Short films, shown where it happened.",
       "stops": [
        {
         "t": "Travel through time",
@@ -921,9 +922,9 @@ window.TENX={
        },
        {
         "t": "Al Fahidi Fort",
-        "s": "1787, the oldest building in Dubai",
+        "s": "around 1787, the oldest building in Dubai",
         "pic": "oldcity.jpg",
-        "text": "Built in 1787 to guard the town, and still standing in the middle of the city.",
+        "text": "Built around 1787 to guard the town, and still standing in the middle of the city.",
         "src": [
          "About the fort",
          "https://bigbustours.com/en/dubai/dubai-landmarks-al-fahidi-fort-and-dubai-museum"
@@ -994,7 +995,7 @@ window.TENX={
      {
       "t": "Architecture",
       "pic": "d7arch.jpg",
-      "line": "From a tower that catches wind to one that touches clouds.",
+      "line": "From a tower that catches the wind to one that touches the clouds.",
       "note": "The oldest ideas may be the newest ones.",
       "stops": [
        {
@@ -1007,10 +1008,10 @@ window.TENX={
        },
        {
         "t": "The Burj Khalifa",
-        "s": "828 meters, the tallest building",
+        "s": "828 meters, the tallest building in the world",
         "pic": "d7arch.jpg",
         "text": "828 meters of glass and light. You can put the face of someone you love on it.",
-        "tag": "The dedication is a proposal",
+        "tag": "A proposal",
         "to": "honor",
         "btn": "Honor someone"
        },
@@ -1024,7 +1025,7 @@ window.TENX={
         "btn": "More experiences"
        }
       ],
-      "s": "Wind towers, domes, the tallest"
+      "s": "Wind towers, domes, Burj Khalifa"
      },
      {
       "t": "The social network",
@@ -1091,7 +1092,7 @@ window.TENX={
         "t": "What would you improve?",
         "s": "the city team reads it",
         "pic": "plan.jpg",
-        "text": "A guest often sees what nobody notices any more.",
+        "text": "A guest often sees what nobody notices anymore.",
         "tag": "A proposal",
         "to": "new",
         "btn": "Tell the city"
@@ -1144,7 +1145,7 @@ window.TENX={
       "Swim into the sunrise",
       "swim.jpg",
       "",
-      "6:10"
+      "6:30"
      ],
      [
       "Breakfast with a fisherman",
@@ -1224,7 +1225,7 @@ window.TENX={
      ],
      [
       "A birthday cake without sugar, by six. For $45.",
-      "Tom and Ana, the old town"
+      "Tom and Ana, in the old city"
      ]
     ],
     "connect": [
@@ -1380,7 +1381,7 @@ window.TENX={
     ],
     "letter": [
      "Dear Julia,",
-     "your tree is taller than you now. Khalid is pouring your coffee, and there is saffron rice in my kitchen.",
+     "Your tree is taller than you now. Khalid is pouring your coffee, and there is saffron rice in my kitchen.",
      "Come and sit down.",
      "Mariam"
     ],
@@ -1390,7 +1391,7 @@ window.TENX={
       "What would you love to live today?",
       [
        [
-        "Tour Dubai’s 7 dimensions",
+        "Dubai’s 7 dimensions",
         "Choose one, or taste them all",
         "d7arch.jpg",
         "seven"
@@ -1402,14 +1403,14 @@ window.TENX={
         "time"
        ],
        [
-        "Your perfect day",
+        "Create your perfect day",
         "Six beautiful things, in one day",
         "swim.jpg",
         "perfect"
        ],
        [
-        "The garden zoo",
-        "Feeding time at four",
+        "Visit a petting zoo",
+        "Feeding time at four, in the garden zoo",
         "zoo.jpg",
         "zoo"
        ],
@@ -1435,7 +1436,7 @@ window.TENX={
      ],
      "gifts": [
       "Gifts",
-      "From the shops and people of Dubai",
+      "Daily deals, from the shops and people of Dubai",
       [
        [
         "The second pizza is free",
@@ -1444,7 +1445,7 @@ window.TENX={
         "route-pizza"
        ],
        [
-        "The wishing pool",
+        "A wishing pool",
         "Ask, and someone may answer",
         "haircut.jpg",
         "pool"
@@ -1474,8 +1475,8 @@ window.TENX={
         "story"
        ],
        [
-        "A blessing",
-        "Left for you by a stranger",
+        "Share a blessing with a stranger",
+        "One has been left for you",
         "incense.jpg",
         "bless"
        ],
@@ -1499,7 +1500,7 @@ window.TENX={
       "When you land",
       [
        [
-        "Speak in your language",
+        "Your phone adapts to your language",
         "arrive"
        ],
        [
@@ -1520,7 +1521,7 @@ window.TENX={
       "Every day",
       [
        [
-        "Ask the guide",
+        "A guide in your language",
         "guide"
        ],
        [
@@ -1536,7 +1537,7 @@ window.TENX={
         "gifts"
        ],
        [
-        "The wishing pool",
+        "A wishing pool",
         "pool"
        ]
       ]
@@ -1561,11 +1562,11 @@ window.TENX={
         "stop-1-1"
        ],
        [
-        "Your perfect day",
+        "Create your perfect day",
         "perfect"
        ],
        [
-        "The garden zoo",
+        "Visit a petting zoo",
         "zoo"
        ],
        [
@@ -1594,7 +1595,7 @@ window.TENX={
         "story"
        ],
        [
-        "A blessing",
+        "Share a blessing with a stranger",
         "bless"
        ],
        [
@@ -1602,7 +1603,7 @@ window.TENX={
         "wall"
        ],
        [
-        "Your top 7",
+        "Vote on what you love",
         "top7"
        ],
        [
@@ -1615,12 +1616,37 @@ window.TENX={
       "Always",
       [
        [
-        "Help",
+        "Help, at any moment",
         "help"
        ],
        [
         "A letter for your return",
         "letter10"
+       ]
+      ]
+     ],
+     [
+      "Still to come",
+      [
+       [
+        "The Great Conversation Hotel",
+        "soon-hotel"
+       ],
+       [
+        "Food Gardens of the World",
+        "soon-gardens"
+       ],
+       [
+        "The Biggest Painting on Earth",
+        "soon-painting"
+       ],
+       [
+        "Every language",
+        "soon-languages"
+       ],
+       [
+        "Find the people you love",
+        "soon-people"
        ]
       ]
      ]
@@ -1641,8 +1667,8 @@ window.TENX={
      {
       "d": "1900s",
       "t": "Merchants from across the Gulf",
-      "text": "Traders from Iran and other Arab shores make Dubai their home, and wind towers rise above the houses.",
-      "by": "Persian and Arab",
+      "text": "Traders from Iran and from Arab shores make Dubai their home, and wind towers rise above the houses.",
+      "by": "Persian and Arab merchants",
       "at": [
        86.7,
        36.8
@@ -1652,7 +1678,7 @@ window.TENX={
      },
      {
       "d": "1930s",
-      "t": "The pearl fleet comes home",
+      "t": "The end of the pearl trade",
       "text": "The pearl trade collapses after 1929. Dubai has to find a new way to live, and it chooses trade.",
       "by": "Songs of the divers",
       "at": [
@@ -1665,7 +1691,7 @@ window.TENX={
      {
       "d": "1950s",
       "t": "The Creek is made deeper",
-      "text": "In 1959 the Creek is dredged, so that larger boats can come in with the tide.",
+      "text": "In 1959 work begins to deepen the Creek, so that larger boats can come in with the tide.",
       "by": "Engineers and boatmen",
       "at": [
        87.4,
@@ -1726,7 +1752,7 @@ window.TENX={
       "d": "2000s",
       "t": "The sea becomes land",
       "text": "Palm Jumeirah rises from the water, and the Metro begins to run in 2009.",
-      "by": "Dreamers with dredgers",
+      "by": "Engineers, sailors and builders",
       "at": [
        39.9,
        34.7
@@ -1748,8 +1774,8 @@ window.TENX={
      },
      {
       "d": "2020s",
-      "t": "The future has an address",
-      "text": "The world comes to Expo, and the Museum of the Future opens on February 22, 2022.",
+      "t": "Expo, and a Museum of the Future",
+      "text": "The world comes to Expo, and the museum opens its doors on February 22, 2022.",
       "by": "Robots, poetry and calligraphy",
       "at": [
        76.9,
@@ -1763,19 +1789,19 @@ window.TENX={
     "games": [
      {
       "t": "The best idea for Dubai",
-      "s": "One suggestion can win a week by the sea",
+      "s": "One idea can win a week by the sea",
       "to": "best",
       "pic": "park.jpg"
      },
      {
       "t": "The secret question",
-      "s": "An alert, a riddle, and a drawing",
+      "s": "An alert, a riddle and a prize draw",
       "to": "secret",
       "pic": "souk.jpg"
      },
      {
-      "t": "The kindness award",
-      "s": "$100,000 to go on being kind",
+      "t": "The Kindness Award",
+      "s": "Up to $100,000 to continue the kind work",
       "to": "kind",
       "pic": "flowers.jpg"
      },
@@ -2056,6 +2082,43 @@ window.TENX={
      [
       "Someone who shows me how to wear a kandura properly",
       131
+     ]
+    ],
+    "soon": [
+     [
+      "shop",
+      "For the shops of Dubai",
+      "Shops will write their own daily deals here."
+     ],
+     [
+      "city",
+      "For the city team",
+      "The city’s own desk, where every idea gets an answer."
+     ],
+     [
+      "hotel",
+      "The Great Conversation Hotel",
+      "A round building with four floors, and a different conversation on each."
+     ],
+     [
+      "gardens",
+      "Food Gardens of the World",
+      "Seven gardens, each with the cooking of another part of the world."
+     ],
+     [
+      "painting",
+      "The Biggest Painting on Earth",
+      "A painting in the desert that can be seen from space."
+     ],
+     [
+      "languages",
+      "Every language",
+      "Say one word, and the whole app goes on in your language."
+     ],
+     [
+      "people",
+      "Find the people you love",
+      "See where your family is, when they say yes."
      ]
     ]
    }

@@ -83,3 +83,25 @@ input[type=range]{accent-color:#e2b866;border:0;padding:10px 0;margin:0;height:4
 .o span:first-child{min-width:0;flex:1 1 auto}.o span+span{flex:none}.row img{flex:none}.band small{white-space:nowrap}.band{position:relative;isolation:isolate}.band::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(90deg,#000c,#0006 75%,#0000)}
 #m.tall::before{flex-basis:37%}#m.seven::before{flex-basis:19%}
 .l.on{padding-top:7px;padding-bottom:8px}
+
+
+/* crimson and gold */
+.red.l.on{color:#f6e6c0;background:linear-gradient(#a81328,#6d0a18) padding-box,url(shared/ham.jpg) 0 0/120px border-box;border:2px solid transparent;box-shadow:none}
+.rd{color:#f0cf87;font-size:22px}
+/* one voice */
+h1{background:linear-gradient(175deg,#fff0c4 5%,#e2b866 45%,#b98638 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.l small::first-letter,.o>span:last-child::first-letter{text-transform:uppercase}
+p{font-weight:400}.band small,.l.on small,.tiles.three button{font-size:16px}#m p.s{font-size:17px!important}
+/* chosen is a gold line and a check; only the main button is hammered */
+.clear .l.on:not(.red){background:none;box-shadow:inset 0 0 0 2px #e2b866;border-radius:10px;color:var(--y);width:100%;font-weight:400;font-size:22px;padding:7px 18px;flex:0 1 auto}.clear .l.on:not(.red) small{color:var(--p);font-size:17px}.clear .l.on:not(.red) b{font-weight:400}.clear .l.on[aria-pressed] b::before{content:"✓ ";color:#f0cf87}
+/* the main button never moves */
+.clear #f{min-height:116px;justify-content:flex-start}
+.bar i{background:#7d6433}.trees path:last-child{fill:#cf9f4c}
+input[type=range]{-webkit-appearance:none;appearance:none;background:linear-gradient(#6b5126,#6b5126) 50%/100% 3px no-repeat}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:url(shared/ham.jpg) 0 0/90px}
+/* one talk button under every box for writing */
+.clear textarea+.mic{width:64px;height:64px;margin:14px auto 0}
+
+.sos{width:152px;height:152px;padding:58px 0 0;font-size:31px;font-weight:300;color:#f6dfa6;background:url(cities/dubai/help.png) center/100% no-repeat;border:0;box-shadow:none;border-radius:50%}
+.burj{inset:0 0 27% 0;background-position:50% 88%}@media(max-height:740px){.burj{bottom:44%;background-position:50% 84%}}
+.o small{display:block;font-size:16px;color:#ecd6a4}
+.clear #f{min-height:96px}.burj{inset:0 0 34% 0;background-position:50% 100%}@media(max-height:740px){.burj{bottom:46%;background-position:50% 88%}}
