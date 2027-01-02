@@ -867,7 +867,7 @@ full.onclick = async e => { if (full.href) return; e.preventDefault(); try { if 
   if (innerWidth * innerHeight < before * 1.08 && screen.availWidth * screen.availHeight > before * 1.3) { canFull = false; if (wide()) await document.exitFullscreen(); fullness(); }   // the app said yes and stayed small
   } catch { canFull = false; fullness(); } };
 document.addEventListener('fullscreenchange', fullness); fullness();
-$('next').onclick = forward; $('prev').onclick = backward; $('first').onclick = () => go(0); $('toc').onclick = () => goPage(TOC); $('toc').hidden = !BOOK.chapters?.length;
+$('next').onclick = forward; $('prev').onclick = backward; $('first').onclick = () => { if (scrollY > 2) scrollTo({ top: 0, behavior: 'smooth' }); while (zoom > 1.02) $('small').click(); go(0); }; $('toc').onclick = () => goPage(TOC); $('toc').hidden = !BOOK.chapters?.length;
 function goPage(p) { aimSide = p % 2; go(p ? placeOf(p) : 0); if (cur === want && near) { side = p % 2; label(); films_(); draw(); } }
 let typed = '', typing;                                                  // a page number typed on the keyboard opens that page
 addEventListener('keydown', e => {
@@ -931,7 +931,7 @@ voice.ontimeupdate = () => {                                             // the 
 };
 function voiceHere() { if (!aloud) return; if (nums(cur).includes(aloud.p)) { if (!near && canLean()) { lean = !whole; closerWord(); } return; } const p = nums(cur).find(p => p && aloud.c.pages[p] !== undefined); if (p) say(p); else hushVoice(); }   // the reader turned to another page: the voice follows, or stops at the end of the chapter
 function sayIcon() {
-  const el = $('say'), p = SC && shots && !turn && cur > 0 && cur < LAST ? titled() : 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onPage(d, l, t), B = onPage(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
+  const el = $('say'), p = 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onPage(d, l, t), B = onPage(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
   if (A[0] > vw || B[0] + g + s < 0) { el.hidden = true; return; }
   el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.setAttribute('aria-pressed', aloud?.p === p);
   el.setAttribute('aria-label', (aloud?.p === p ? 'Stop reading ' : 'Read aloud: ') + ((BOOK.chapters || []).filter(c => c.page <= p).at(-1)?.title || 'this page'));

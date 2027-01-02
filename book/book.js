@@ -868,7 +868,7 @@ full.onclick = async e => { if (full.href) return; e.preventDefault(); try { if 
   if (innerWidth * innerHeight < before * 1.08 && screen.availWidth * screen.availHeight > before * 1.3) { canFull = false; if (wide()) await document.exitFullscreen(); fullness(); }   // the app said yes and stayed small
   } catch { canFull = false; fullness(); } };
 document.addEventListener('fullscreenchange', fullness); fullness();
-$('next').onclick = forward; $('prev').onclick = backward; $('first').onclick = () => go(0); $('toc').onclick = () => goPage(TOC);
+$('next').onclick = forward; $('prev').onclick = backward; $('first').onclick = () => { if (aloud && !aloud.paused) pauseVoice(); if (scrollY > 2) scrollTo({ top: 0, behavior: 'smooth' }); while (zoom > 1.02) $('small').click(); go(0); }; $('toc').onclick = () => goPage(TOC);
 function goPage(p) { aimSide = p % 2; go(p ? placeOf(p) : 0); if (cur === want && near) { side = p % 2; label(); films_(); draw(); } }
 let typed = '', typing;                                                  // a page number typed on the keyboard opens that page
 addEventListener('keydown', e => {
@@ -923,7 +923,8 @@ function readFrom() {
   const [l, r] = nums(cur), own = [near && side === 0 ? l : r, l, r].find(p => p && chapterOf(p)); if (own) return own; const p = r || l, last = BOOK.chapters?.findLast?.(c => c.page <= p)?.title; if (last === 'Appendix') return 0;
   return firstOf(all.findLast(c => firstOf(c) <= p) || all[0]);
 }
-function readHere() { if (aloud && (!aloud.paused || goesOn())) return pauseVoice(); const p = readFrom(); if (!p) return; aloud = null; if (!nums(cur).includes(p)) goPage(p); say(p); }
+const spokenAt = () => +Object.entries(aloud.c.pages).filter(([, t]) => t <= voice.currentTime + .05).sort((a, b) => b[1] - a[1])[0]?.[0] || 0, sameSpread = () => { const q = spokenAt(); return cur < 1 || nums(cur).some(n => n && (n === q || n === (q ^ 1) && aloud.c.pages[n] === undefined)); };
+function readHere() { if (aloud && (!aloud.paused || goesOn() && sameSpread())) return pauseVoice(); const p = readFrom(); if (!p) return; aloud = null; if (!nums(cur).includes(p)) goPage(p); say(p); }
 const reading = p => !!aloud && (aloud.p | 1) === (p | 1);              // the two facing pages belong together
 function say(p) {                                                        // a tap on a title or its speaker: reads from there to the end of the chapter. The same tap again: stops
   const c = chapterOf(p); if (!c) return; if (reading(p)) return pauseVoice(); const t = p % 2 && c.pages[p - 1] !== undefined ? c.pages[p - 1] : c.pages[p], first = Math.min(...Object.values(c.pages)) === t;
@@ -947,7 +948,7 @@ voice.ontimeupdate = () => {                                             // the 
 };
 function voiceHere() { if (!aloud) return; if (nums(cur).some(reading) && !aloud.paused && !near && canLean()) { lean = !whole; closerWord(); } soundWords(); }   // the reader may turn anywhere: the voice goes on until pause or another chapter
 function sayIcon() {
-  const el = $('say'), p = SC && shots && !turn && cur > 0 && cur < LAST ? titled() : 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onCard(d, l, t), B = onCard(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
+  const el = $('say'), p = 0; el.hidden = !p; if (!p) return; const [r, color, t = .25, b = .2875, l = .1428] = BOOK.titles[p], d = { page: p }, A = onCard(d, l, t), B = onCard(d, r, b), h = B[1] - A[1], g = h * .42, s = h * 1.12;
   if (A[0] > vw || B[0] + g + s < 0) { el.hidden = true; return; }
   el.style.cssText = `left:${A[0]}px;top:${A[1] - h * .35}px;width:${B[0] - A[0] + g + s + h * .3}px;height:${h * 1.7}px;color:${color};--s:${s}px;--g:${h * .3}px`; el.setAttribute('aria-pressed', reading(p) && !aloud.paused);
   el.setAttribute('aria-label', (reading(p) ? aloud.paused ? 'Go on reading ' : 'Pause ' : 'Read aloud: ') + ((BOOK.chapters || []).filter(c => c.page <= p).at(-1)?.title || 'this page'));
