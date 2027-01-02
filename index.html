@@ -21,7 +21,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#150c08}.unseen{positi
 <noscript><a href="text/" style="position:fixed;bottom:40px;left:0;right:0;text-align:center;color:#f3cb6b;font:24px Jost">Read the book as text</a></noscript>
 <script>{
 const f=document.querySelector('iframe'),page=()=>+/^#(?:read|page)-(\d+)$/.exec(location.hash)?.[1]||(location.hash==='#read'?1:0);
-f.src='book/index.html?in=page'+(page()?'#page-'+page():'#cover');                       // the home page always starts with the closed book, unless a page is named
+f.src='book/index.html?in=page&v=56741f'+(page()?'#page-'+page():'#cover');                       // the home page always starts with the closed book, unless a page is named
 addEventListener('hashchange',()=>{if(page())f.contentWindow.location.hash='#page-'+page()});
 addEventListener('message',e=>{if(e.source===f.contentWindow&&e.data?.book==='closed'&&location.hash)history.replaceState(null,'',location.pathname)});
 // shown as soon as the book is drawn
