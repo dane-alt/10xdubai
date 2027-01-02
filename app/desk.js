@@ -19,7 +19,23 @@ addEventListener('message', e => { if (e.source !== phone.contentWindow || e.ori
   if (d.tenx === 'rate' && rows[d.id]) { rows[d.id].s.value = d.n || ''; rows[d.id].s.onchange(); }
   if (d.tenx === 'suggest' && !$('idea').value) $('idea').value = String(d.text || '').slice(0, 200); });
 // the phone is as large as the window allows
-const fit = () => hold.style.setProperty('--s', Math.min(1, innerWidth <= 900 ? (document.documentElement.clientWidth - 24) / 412 : Math.max(.68, (innerHeight - 84) / 864)).toFixed(3)); fit(); addEventListener('resize', fit);
+let near = { phone: 0, pad: 0 };
+const fit = () => { const wide = innerWidth > 900, base = Math.min(1, wide ? Math.max(.68, (innerHeight - 96) / 864) : (document.documentElement.clientWidth - 24) / 412);
+  hold.style.setProperty('--s', (base * (wide ? 1 + .2 * near.phone : 1)).toFixed(3)); hold.classList.toggle('big', near.phone > 0); document.querySelector('.in').style.setProperty('--z', wide ? 1 + .2 * near.pad : 1); grow?.(); };
+document.querySelectorAll('.zoom button').forEach(b => { const k = b.dataset.of, by = +b.dataset.by; b.onclick = () => { near[k] = Math.min(4, Math.max(0, near[k] + by)); fit(); ends(); }; });
+const ends = () => document.querySelectorAll('.zoom button').forEach(b => { b.disabled = near[b.dataset.of] === (+b.dataset.by > 0 ? 4 : 0); }); ends();
+// the leaf for one's own notes: kept in this browser alone, never sent
+const own = $('mine'), NOTES = 'app-notes-' + V.city; own.value = read(NOTES) || ''; var grow = () => { own.style.height = '0'; own.style.height = Math.max(552, Math.ceil(own.scrollHeight / 46) * 46) + 'px'; };
+let later; own.oninput = () => { grow(); clearTimeout(later); $('kept').textContent = ''; later = setTimeout(() => { write(NOTES, own.value); $('kept').textContent = read(NOTES) === own.value ? 'Saved' : 'This browser keeps no notes. Please use Keep a copy.'; }, 350); };
+addEventListener('pagehide', () => write(NOTES, own.value));
+const leaf = n => { $('notes').hidden = !n; $('pad').hidden = n; $('tn').setAttribute('aria-selected', n); $('tv').setAttribute('aria-selected', !n); if (n) { grow(); own.focus({ preventScroll: true }); } };
+$('tn').onclick = () => leaf(true); $('tv').onclick = () => leaf(false); $('notes').onclick = e => { if (!e.target.closest('button,textarea')) own.focus(); };
+$('copy').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([own.value], { type: 'text/plain' })); a.download = 'My 10X Dubai notes.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+// a gold button in the book opens its own feature: /app/#games
+const named = () => { const s = location.hash.slice(1); if (F.some(f => f.screen === s)) { phone.contentWindow.location.hash = '#' + s; lit(s); } }; phone.addEventListener('load', named, { once: true }); addEventListener('hashchange', named);
+// the same music as in the book
+{ const t = $('tune'); let m; t.onclick = () => { m ||= Object.assign(new Audio('../book/sound/duduk.mp3'), { loop: true, volume: .6 }); const on = m.paused; on ? m.play().catch(() => t.setAttribute('aria-pressed', false)) : m.pause(); t.setAttribute('aria-pressed', on); }; }
+fit(); addEventListener('resize', fit);
 const paint = d => { if (d.mine) { for (const k in d.mine) if (rows[k] && !(k in mine)) { mine[k] = d.mine[k]; rows[k].s.value = d.mine[k]; } }
   $('full').hidden = !d.voted; if (d.voted) { $('send').textContent = 'Save my changes'; for (const k in rows) { const m = d.average?.[k]; rows[k].a.replaceChildren(); if (m) { const i = document.createElement('i'); i.textContent = 'average '; rows[k].a.append(i, (+m).toFixed(1)); } } }
   $('ideas').replaceChildren(...d.suggestions.map(s => { const li = document.createElement('li'), t = document.createElement('span'); t.textContent = s.words; li.append(t);

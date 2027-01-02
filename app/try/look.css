@@ -101,7 +101,12 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:linear-grad
 /* one talk button under every box for writing */
 .clear textarea+.mic{width:64px;height:64px;margin:14px auto 0}
 
-.sos{width:152px;height:152px;padding:58px 0 0;font-size:31px;font-weight:300;color:#f6dfa6;background:url(cities/dubai/help.png) center/100% no-repeat;border:0;box-shadow:none;border-radius:50%}
-.burj{inset:0 0 27% 0;background-position:50% 88%}@media(max-height:740px){.burj{bottom:44%;background-position:50% 84%}}
+.sos{width:152px;height:152px;padding:0 0 12px;font-size:31px;font-weight:300;color:#f6dfa6;background:url(cities/dubai/help.png) center/100% no-repeat;border:0;box-shadow:none;border-radius:50%}
 .o small{display:block;font-size:16px;color:#ecd6a4}
-.clear #f{min-height:96px}.burj{inset:0 0 34% 0;background-position:50% 100%}@media(max-height:740px){.burj{bottom:46%;background-position:50% 88%}}
+
+/* Dane, January 1, 2027, 23:49 and 23:52 UTC: one standard gold button, always in the same place: 166 x 34, its lower edge 36 above the bottom. Anything else in the foot stands above it. */
+.b{min-width:166px;padding-left:12px;padding-right:12px}.clear #f{min-height:96px;flex-direction:column-reverse;justify-content:flex-start;padding-bottom:32px}
+/* the whole Burj Khalifa, seen from near the fountain */
+.burj{position:absolute;inset:0 0 14% 0;background:50% 100%/auto 100% no-repeat;-webkit-mask-image:linear-gradient(#000 82%,#0000 97%);mask-image:linear-gradient(#000 82%,#0000 97%)}
+input.who{background:none;border:0;padding:0 0 2px;text-align:center;font-weight:300;font-size:30px;color:#eec878;text-shadow:0 0 8px #000,0 0 3px #000}#h4{color:#ecd6a4;text-shadow:0 0 6px #000,0 0 3px #000}.clear #f p{order:1}.off{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-height:740px){.burj{bottom:24%;-webkit-mask-image:linear-gradient(#000 82%,#0000 97%),linear-gradient(90deg,#0000 14%,#000 26%,#000 74%,#0000 86%);-webkit-mask-composite:source-in;mask-image:linear-gradient(#000 82%,#0000 97%),linear-gradient(90deg,#0000 14%,#000 26%,#000 74%,#0000 86%);mask-composite:intersect}}
